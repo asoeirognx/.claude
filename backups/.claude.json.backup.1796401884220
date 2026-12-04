@@ -33,7 +33,7 @@
     "rename-conversation": 13,
     "team-onboarding-share": 21
   },
-  "promptQueueUseCount": 1,
+  "promptQueueUseCount": 6,
   "cachedFeatureFlags": {
     "bot_protected_tengu_compressed_zephyr": true,
     "bot_protected_tengu_ethereal_honey": "all_shell",
@@ -5219,7 +5219,7 @@
   "metricsStatusCacheByPrincipal": {
     "acct:2140d2b0-df92-43d6-9720-e38cf14edc7b/e1b6e5ca-e11f-4fe9-a138-0e3e2ab884fb": {
       "enabled": true,
-      "timestamp": 1796312463524
+      "timestamp": 1796398884572
     }
   },
   "tipLifetimeShownCounts": {
@@ -5354,5 +5354,6 @@
   "firstWeek": {
     "marks": [],
     "over": true
-  }
+  },
+  "hasUsedBackslashReturn": true
 }

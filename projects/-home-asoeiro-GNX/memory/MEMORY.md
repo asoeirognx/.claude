@@ -3,3 +3,4 @@
 - [Compare outputs with input_tests](feedback-compare-outputs-with-input-tests.md) — always match each output to its IDoc by invoice number; input_tests is the real test set
 - [RTE edit markers](feedback-rte-edit-markers.md) — wrap every rte change in "! ASO - desc >>>>>>" / "! <<<<<< ASO"; header log only for major changes; never "CLA"
 - [Never push](feedback-never-push.md) — never run git push on any repo; user pushes themselves; commit only when asked
+- [ACOME sending status](project-acome-sending-status.md) — v1.8.1 corrections verified 2026-12-04; open items in notes/STATUS.md

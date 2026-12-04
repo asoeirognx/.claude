@@ -1,0 +1,83 @@
+# INVOICE_INTEGRATION (step 2) — working notes
+
+General Generix invoicing flow, client-independent. Learned 2026-12-04 from the exported bar and from one real run
+(ACOME pre-prod, e-reporting test). Client logs are NOT kept here (they stay in each environment's `output_result/`).
+
+Legend: **[proven]** = read in the bpmn/rte/log; **[inferred]** = my reading, not confirmed on the engine.
+
+## Contents of this folder
+| path | what |
+|---|---|
+| `bar/INVOICE_INTEGRATION-3.55.bar` | the export as received (zip) |
+| `unpacked/INVOICE_INTEGRATION-3.55.bpmn` | the process |
+| `unpacked/*.rte` | the ~45 standard RTE scripts (format → XCBL translators, SBDH, CDV, nature, indexing helpers) |
+| `unpacked/include/` | `generix_fct_V1_3.inc`, `PDP_TRANSCO_FCT.inc`, `edoc_function_converter.h` |
+| `unpacked/database/pdp_setting.cfg`, `triggers.json`, `rte.properties`, `notif_mail_de_ko_v2.html`, schematron zip | config shipped with the process |
+| not unpacked | `messages/` (xcbl, UBL, CII, CDAR, FA3 XSD zips) — still inside the bar |
+
+## 1. What the process is
+- **[proven]** Input task reads `${input_dir}/${instance_code}/INVOICE_INTEGRATION/` with fileSet `*/*/*` (move=true,
+  lockSubdirectories): the path is `<NATURE>/<direction>/<file>`, e.g. `B2B_INTERNATIONAL/sending/x.xcbl`.
+  The folder gives nature and processing way (log: `Nature de la facture OK`, `ProcessingWay OK … SENDING`).
+- **[proven]** Every client "step 1" mapping (e.g. ACOME IDoc → XCBL) ends by copying its XCBL into one of these folders.
+  Step 2 is therefore common to all clients; only the folder (nature) differs.
+- **[proven]** Triggers (`triggers.json`): self-relaunchable `SRT_5min`, message-broker triggers (API_AFNOR Factur-X/UBL/CII,
+  Chorus receive, KSeF FA3, Peppol document types, `INVOICE_CREATE`), portlet event "Upload Flux2".
+
+## 2. Main chain (from the sequence flows)
+```
+Input → doc set → [no documents? → End]
+ → Detect SBDH → Analysis of SBDH Data → Remove SBDH → Add Attachment received by email
+ → Copy (MessageBrokerTrigger file → Work)
+ → INVOICE_INTEGRATION.rte  (sets translator / type / processingWay / transport; first-level format check)
+ → Extraction of CII from Factur-X → Analysis of extracted files
+ → INVOICE_READ_XCBL.rte  (reads XCBL: invoice no., buyer/seller ids, dates, country rules; sets pFROM/pTO/stage, output file name)
+ → Translation Factur-X → XCBL → Tag taxOriginal → Translation to XCBL (rte dynamic: D96A, JSON, UBL, CII, FA3…)
+ → Recup sender mail → Check partner code SBDH vs invoice → Set pFROM/pTO
+ → Xcbl Indexation (Xml2Index, query comment='XCBL', indexClass com.byzaneo.xtrade.xcbl.bean.Invoice)
+ → Extract attachments → Copy AddFileToInvoice → Adding attachments → Correct document nature
+ → Check invoice category / custom process → Set archive expiration date → Tag description for API
+ → Find useCase → InvoiceDuplicate → UC 39u (link to main invoice) → Set INVALID on technical error → Check API permissions
+ → CDV generation (Irrecevable / Rejetée PA / Rejetée PPF) → schematron BR-FR-CDV → SBDH + CDAR to Peppol
+ → Chorus B2G/G2B variables → send CDV to Chorus → rename InvoiceResponse (UUID) → copy to recipient
+ → mail sender recovery → error CSV → KO mail → End → Report
+```
+Most tasks run only when their **selection query** matches (the run log prints `Contextual documents (<filter>): n`),
+e.g. Factur-X tasks 0 documents for an XCBL input. **[proven]**
+
+## 3. What an XCBL input goes through (observed run, XCBL from a client mapping)
+- Detect/Analysis/Remove SBDH: nothing (`SBDH: no`). **[proven]**
+- `INVOICE_INTEGRATION.rte` v6.3_1.40: format XCBL detected on the first useful line; sets `DOC.SUBTYPE = XCBL`,
+  `DocumentFile.comment = XCBL`, Transport `PDP`, Translator `XCBL`, `Dof Type Final XCBL`. **[proven]**
+- `INVOICE_READ_XCBL.rte`: reads the XCBL via `nodein` paths; `pTO` = buyer identifier with agency `FR-INSEE` / `Other` /
+  `SIREN`; `tBuyerID` from `BuyerParty/core:PartyID/core:Ident`, `tSellerID` from `SellerParty/core:PartyID/core:Ident`;
+  reads `CountrySpecificRequirements` (country rules sender/receiver) and `PartyRoleCoded`. Output name
+  `INV__<pTO>_<invoice no>_<ts>_<n>.xml`. **[proven]** The run logged `pFROM=` and empty buyer/seller ids/names for
+  an e-reporting XCBL that carries no `PartyID`; no error was raised by that. **[inferred]** it matters only for
+  routing/identification of real invoices.
+- `Xml2Index` runs the XCBL through the `Invoice` indexer and the documents are saved at the **end (Report task)**. **[proven]**
+
+## 4. Failure seen: dates not ISO → exchange-rate lookup crash (GBP invoice)
+- Symptom **[proven]**: Report task, `ERROR Failed to save documents` —
+  `PSQLException: timestamp out of range: "20240412-01-01 00:00:00+01"`, from
+  `InvoiceIndexer.findExchangeRate → ExchangeRateDAOImpl.findByOwnerAndPartnerIdCurrenciesAndDate`.
+  Log line before it: `Searching exchange rate … sourceCurrency: GBP, targetCurrency: EUR, rateDate: 20240412-01-01T00:00:00+0100`.
+- Trigger **[proven]**: a document whose currency is not EUR makes the indexer look up an exchange rate; EUR documents never do,
+  so the bug was invisible on the 7 EUR invoices of the same batch.
+- Cause **[inferred, strongly supported]**: the step-1 mapping wrote dates as `YYYYMMDD` (`<InvoiceIssueDate>20240412</…>`).
+  Working mappings (ACOME sending rte) write `YYYY-MM-DDTHH:MM:SS` through `tfConvertDate(x,"YYYYMMDD","YYYY-MM-DDTHH:MM:SS")`.
+  The indexer builds a malformed timestamp from the short form. Indexer source not read.
+- **Rule for every step-1 mapping**: write all XCBL dates (`InvoiceIssueDate`, `ActualDeliveryDate`, `core:StartDate/EndDate`,
+  `PaymentDueDate`, …) as `YYYY-MM-DDTHH:MM:SS`. Test with at least one non-EUR invoice.
+- Open **[not checked]**: whether the failed save also discarded the other 7 documents of the batch.
+
+## 5. Reading the run report (tips)
+- The `report-*.html` is the process log; the GIS "Report" task is last. `Contextual documents (…)` shows each task's filter and count.
+- RTE stdout appears between `====Logs Output Begin====` markers, once per file.
+- `allinone.log` / `catalina.out` hold the server side (same exchange-rate line is logged by `ExchangeRateServiceImpl`).
+
+## 6. Where this is used
+- ACOME e-reporting (Flux 10): `environments/acome/doc/mapping_ongoing/mapping_ereport/` (step 1 `ACOME_EREPORTING_IDOC_TO_XCBL`,
+  output copied to `INVOICE_INTEGRATION/B2B_INTERNATIONAL/sending`).
+- ACOME sending: `…/sending_idoc_to_xcbl/` (copies to `INVOICE_INTEGRATION/B2B/sending`, B2Bi, B2C).
+- See also `../notes/GENERIX_FLOWS.md` §3.

@@ -1,0 +1,114 @@
+# Generix GIS / AIO flows — working notes
+
+What I verified by reading files in `~/GNX/documentation/` and the ACOME `.bar`. Items from sources I only
+skimmed are marked *(skimmed)*. See `INDEX.md` for the source map and `GENERIX_RTE_NOTES.md` for the language.
+
+## 1. Platform vocabulary (from the RTE manual + ACOME BPMN)
+- **GIS** = the Generix platform that runs **business processes** (BPMN) made of **business tasks**
+  (Input, Doc set, Copy, RTE Interpreter, Output, …). **AIO** = the product/portal family built on it
+  (docs refer to "AIO 6.2" / "GIS 6.2" for the same engine generation — RTE guide 26/06/2026 = product 6.2).
+- **Document** (Mongo) vs **document file** (attached file with `type`, `comment`, `inArchive`).
+  The `comment` of a document file is used as a tag to find it later (e.g. `IDOC_ORIGINAL`, `INVOIC_XCBL`,
+  `FACTUR_X` default) via `queryDocumentFile` filters (BQL, see §5).
+- **RTE studio** (Repository → RTE studio) edits/deploys scripts; deployed scripts appear as templates
+  `RTE_SOURCE`. A process references its script with the task field `source` =
+  `/ACM/RTE_SOURCE/<name>/<name>` (ACOME: `/ACM/RTE_SOURCE/ACOME_SENDING_IDOC_TO_XCBL/ACOME_SENDING_IDOC_TO_XCBL`;
+  `ACM` looks like the tenant/owner code, same string as `"owner":"ACM"` in `triggers.json`).
+- **Triggers** (`triggers.json`): ACOME has `SRT_5min` (selfRelaunchable, every 5 min, topic `CUSTOM_PROCESS`)
+  and a `portletEvent` "Upload 1st Mapping" (FileUpload).
+
+## 2. ACOME `ACOME_SENDING_IDOC_TO_XCBL-1.0.bpmn` (read from the export)
+```
+Start → Input → DocumentSet → Exclusive_Gateway
+   Input   : from ${input_dir}/${instance_code}/CUSTOM/SENDING_IDOC_TO_XCBL  (move=true, lockSubdirectories,
+             ignoreWhenDocumentsInContext)
+   DocumentSet: persists the file as Document, fileType XML, fileComment "IDOC_ORIGINAL", owner
+             ${instance_company_identifier}, type "topurge", path ${process_input_dir_string}
+   Gateway : if NOT BPDM.testNonEmptiness(execution,"documents") → End (nothing to do)
+             default → CopyDocumentFile "Copies ORIGINAL file to TEMP folder"
+                       (query comment = IDOC_ORIGINAL → ${input_dir}/${instance_code}/CUSTOM/TEMP, move=false)
+   → RteSourceTask "Mapping IDOC to XCBL"  (timeout 600, input=true, stdout → DocumentFile,
+                       fileType XCBL, outputDirectory ${process_output_dir_string})
+   → CopyDocumentFile "doc copie Invoice Integration"
+                       (query comment=INVOIC_XCBL → ${input_dir}/${instance_code}/INVOICE_INTEGRATION/B2B/sending, move=false)
+   → End
+```
+- The RteSource task fields (verified in the BPMN): `stdout=DocumentFile`, `fileType=XCBL`,
+  **`fileComment=INVOIC_XCBL`**, `stderr=Logs` (`stderrLogsLevel=Error`), `stdoutLogsLevel=Info`,
+  `associatedDocLogsLevel=Warning`. The next copy step selects the output **by that comment**.
+- Output lands in the **INVOICE_INTEGRATION/B2B/sending** folder → picked up by the next process
+  (the e-invoicing "Invoice Integration"/PDP chain, see §3).
+- The same IDoc is dispatched by receiver port in SAP (`RCVPOR` = DEMATCLNT / EREPCLNT / EREPB2C) into the
+  B2B / B2Bi / B2C test sets — the BPMN itself does not branch on it *(the .rte may; not checked)*.
+
+## 3. What happens to the XCBL afterwards ("step 2")
+The ACOME `.rte` comments repeatedly say *"step2 (PDP_INV_XCBL_TO_UBL_INVOICE.rte) only recognizes …"*.
+So the XCBL produced by the ACOME mapping is an **intermediate format**; Generix standard mappings then build
+UBL and CII (and Factur-X/PDF) for the PDP/Chorus Pro chain:
+- `PDP_INV_XCBL_TO_UBL_INVOICE.rte` (4 172 lines, v2.28 header), `PDP_INV_XCBL_TO_CII.rte`,
+  `PDP_INV_UBL_INVOICE_TO_XCBL.rte` (5 095 lines) — copies of the first/last are in
+  `~/GNX/documentation/aio/chorus.zip` → `GIS/`. (Not unzipped into the repo; to read them extract to a scratch dir.)
+- `chorus.zip` also contains `GIS/PDP_SENDING_B2G_FR-1.0.bar`, `CHORUS_ACK_STATUS-1.0.bar`, `PDP_SETTING.rte`,
+  `Statut_Chorus.xlsx`, `CPPStatutPivot_V1_19.xsd`, and legacy `TOD/TODv5|TODINFINITY` scripts (send_chorus, chorus_status…).
+- **Consequence for any XCBL change**: XCBL element *presence, namespace and exact coded values* are consumed
+  by name downstream (e.g. `TaxFunctionQualifierCoded` must be `Tax`, `ServiceCoded` must be `Other`,
+  `TaxTypeCoded` `ValueAddedTax` for CII). Do not "tidy" them. Check the step-2 file when unsure.
+- Include files shipped with the process: `generix_fct_V1_3.inc` (logging macros `LOG/DEBUG/ERREUR/WARN`,
+  `bfBEGIN/bfEND`, `tfConvertDate(tDate, fmtIn, fmtOut)` — formats must be defined inside the function —,
+  transco loaders, `bfIsNumeric`, `tfCheckDate`…) and `PDP_TRANSCO_FCT.inc` (BT transcoding tables
+  `bfInit_Transco`, `tfFind_Transco(tBT, fmtIn, fmtOut, tDataIn)`, `tfReplaceSpecialCaracterNameFile`,
+  `bfControlNumeric`). Their change logs name Generix people and ticket ids (AIOU-xxxx).
+
+- Full step-2 analysis (INVOICE_INTEGRATION 3.55 bar, chain, observed failure): `../invoice_integration/INVOICE_INTEGRATION_NOTES.md`.
+  **XCBL dates must be `YYYY-MM-DDTHH:MM:SS`** or the indexer breaks on non-EUR invoices.
+
+## 4. Business-flow overview (`generix_flow_summary.txt`, *skimmed*)
+Generic Generix integration chain: EDI/API → OMS (imports, EDI, PDF/OCR via Rossum, GIS receiving + validation,
+referentials) → OMS → WMS → TMS … Not specific to the e-invoicing mapping; read the file when an order/logistics
+flow question comes up.
+
+## 5. BQL (Business Query Language) — used in filters like `comment = IDOC_ORIGINAL`
+`aio/BQL_Queries.pdf` is an image-only 2-page PDF (no extractable text). Seen in use:
+`comment = IDOC_ORIGINAL`, `comment=INVOIC_XCBL` (document-file filters), `freeText05 = "GROUP_A"`,
+`freeText05 ~ "*GROUP*"`, `freeText05 i~ "group*"` (case-insensitive `i~`). Read the PDF visually when exact
+operators are needed.
+
+## 6. Performance rules for mapping authors (`aio/AIO-Performance-Best-Practices.pdf`, AIO 6.2)
+- Compute search/filter/sort/access fields **once in the RTE that produces the xCBL**, store them as header
+  `ListOfNameValueSet → FreeTextNN` pairs (indexable). One lowercase search field joined with `|`; one
+  access-group field (example `freeText12 = "REGION_WEST"`); keep them short; recompute if source changes
+  (credit notes, partner change).
+- RTE: no constant lookups inside the per-document loop (≈77 ms each) — use `getRTEExecCache/setRTEExecCache`;
+  leave detection scripts early with `nextmessage`; avoid `//*` XPath on large files; **measure on the customer's
+  largest file**.
+- ACOME XCBL examples already carry an empty `FreeText01..03` NameValueSet (names only, no values).
+
+## 7. Document properties exposed to RTE (`aio/editable_properties.md`)
+BPMN property → RTE variable: `purpose→pDOC.PURPOSE`, `translator→pDOC.TRANSLATOR`, `type→pDOC.TYPE`,
+`reference→pDOC.REFERENCE`, `number→pDOC.NUMBER`, `subtype→pDOC.SUBTYPE`, `billingFramework→pDOC.BILLING_FRAMEWORK`,
+`from/to→pDOC.FROM/TO`, `issueDate→pDOC.ISSUEDATE`, `processingWay→pDOC.PROCESSING_WAY`, `nature→pDOC.NATURE`,
+`status→pDOC.STATUS`, `stage→pDOC.STAGE`, `linCount→pDOC.LIN.COUNT`, `useCase→pDOC.USE_CASE`, `transport→pDOC.TRANSPORT`,
+`immatpdp→pDOC.IMMATPDP`, `ereportingOption→pDOC.EREPORTING_OPTION`, `countryRules1/2→pDOC.COUNTRY_RULES_XX`,
+`readableRequired→pDOC.READABLE_REQUIRED`, `suscriberId→pDOC.SUSCRIBER_ID`, `sovos*→pDOC.SOVOS_*`.
+**"Not documented"**: `thirdParty`, `orderingParty`, `profile`, `ksefNumber`, `consultStatus`.
+File types (`aio/fileTypes.txt`, Java enum): `XML .xml` ord 2, `XSD .xsd` 4, `TXT .txt` 6, `PDF .pdf` 7, SAP `.idoc`,
+XCBL `.xml`, RTE `.rte`, SCH `.sch` (meaning of the boolean flag unclear).
+
+## 8. Repo / team conventions seen
+- `GitLab_Team_Guide.pdf` (internal): one repo, per-client folder (`CLIENT/{process,database,include,messages,rte}`),
+  branches `main`=PROD, `preprod`, `uat`, `feature/*`, `hotfix/*`; **start new work from `uat`**, MR required for
+  shared branches. The personal repo `asoeirognx/GNX` we use is *not* organised like that (single `main`).
+- `GUIDE_INSTALLATION_CLAUDE_GENERIX_POSTE_PRO…docx` (corporate onboarding for Claude at Generix, *skimmed*):
+  `generix-b2b` plugin marketplace (aio-core base, aio-support, aio-rd…), role guardrail `gis-guard`
+  (a refusal starting with `gis-guard:` must not be bypassed), MCP servers `aio-mcp`, `snow-mcp`, Jira.
+  Its §11 advice on requests (also good for us): state goal, context, constraints, expected output, success
+  criterion; ask to separate *proven* from *inferred*; one topic per request; "state the engine version (GIS 6.2)".
+- SAS module (`sas/sas_guide.md`): pre-production mode where invoices are submitted and validated but **no CDAR is
+  sent to the PPF**; only a doc-plan for configuration/user guides.
+- **Secrets**: `aio/Initialization/HSM_keystore_import_last*.docx`, the Postman collections/environments and
+  `Initialization/guide.txt` contain PINs/tokens/credential fields — never copy them into notes or commits.
+  `aio/pod_nexus*_urls.txt` and `env_urls.xlsx` are internal infrastructure listings.
+- `targeting_the_mithochondria.pdf` is an unrelated medical article (out of scope).
+
+## 9. GIS guides
+Covered in `GIS_EINVOICING_NOTES.md` (delegated reader's report, mostly unverified; see its provenance header).

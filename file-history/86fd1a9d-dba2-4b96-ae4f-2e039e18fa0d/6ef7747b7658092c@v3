@@ -1,0 +1,27 @@
+# Notes index — source map and status
+
+Notes live in `~/GNX/documentation/notes/`. Sources live one level up in `~/GNX/documentation/`.
+
+| note | covers | status |
+|---|---|---|
+| `GENERIX_RTE_NOTES.md` | RTE language (blocks, types, functions, XML-to-XML, gotchas) | verified against `rte/RTE_latest.pdf` + real code; some *(unverified)* tags |
+| `GENERIX_FLOWS.md` | platform vocabulary, ACOME BPMN, step-2 mappings, BQL, performance, pDOC properties, repo conventions | verified from BPMN/files; some sources only skimmed |
+| `GIS_EINVOICING_NOTES.md` | GIS config guide + gis_guid + GIS_config (Postman, roles) | **mostly a delegated reader's report, unverified**; dates and gis_guid identity verified |
+| `XCBL_STRUCTURE.md` | XCBL 4.0 as used by ACOME, Coded/CodedOther, ACOME conventions, example reliability | from examples + rte + XSDs |
+| `BT_TO_XCBL_INDEX.md` | BT/EXT-FR-FE → XCBL path (470 rows) | from `mapping_xml_structures.md` |
+| `XCBL_PATH_INVENTORY.tsv` | 309 element paths × presence in example sets | generated |
+
+Flow-specific: `environments/acome/doc/mapping_ongoing/sending_idoc_to_xcbl/notes/MAPPING_ANATOMY.md`.
+Step 2 (client-independent): `documentation/invoice_integration/INVOICE_INTEGRATION_NOTES.md` — the INVOICE_INTEGRATION 3.55 process, its rtes (`unpacked/`) and the date-format rule for XCBL (bar in `bar/`).
+
+## Source facts
+- `rte/RTE_latest.pdf` = authoritative (26/06/2026, product 6.2). `RTE_Language_old.pdf` = `RTE_Language_new.PDF` (identical, TradeXpress 5.2).
+- `gis_guid.pdf` = 2022 Generix Invoice Services RTE Reference Guide (not a general GIS guide).
+- `GIS-ConfigurationGuide-…France-en.pdf` = 24/07/2026.
+- `aio/BQL_Queries.pdf` is image-only (no text). `targeting_the_mithochondria.pdf` is unrelated.
+- **Secrets**: Postman envs, HSM keystore docs, `Initialization/guide.txt` hold credentials. Never copy them.
+
+## Known conflicts / caveats
+- ACOME examples predate the current rte; use for structure only.
+- rte header v1.7.0 vs `PROG_VER` "1.6.9"; change-log point numbers (27–30) differ from the spreadsheet numbering.
+- Not read: Appendix A (EDIFACT) of RTE guides; `generix_flow_summary.txt` and the onboarding docx only skimmed.

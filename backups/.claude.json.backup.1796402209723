@@ -33,7 +33,7 @@
     "rename-conversation": 13,
     "team-onboarding-share": 21
   },
-  "promptQueueUseCount": 2,
+  "promptQueueUseCount": 6,
   "cachedFeatureFlags": {
     "bot_protected_tengu_compressed_zephyr": true,
     "bot_protected_tengu_ethereal_honey": "all_shell",
@@ -588,6 +588,7 @@
       "published": "off"
     },
     "tengu_delightful_goblet": true,
+    "tengu_delightful_magpie": false,
     "tengu_desktop_upsell": {
       "enable_shortcut_tip": true,
       "enable_startup_dialog": false
@@ -949,7 +950,6 @@
     "tengu_idempotent_pine": 0,
     "tengu_idle_amber_finch": false,
     "tengu_immediate_model_command": true,
-    "tengu_immutable_crab": false,
     "tengu_immutable_pebble": true,
     "tengu_import": true,
     "tengu_inked_lantern": false,
@@ -963,7 +963,11 @@
     "tengu_iterative_haven": false,
     "tengu_jade_anvil_4": false,
     "tengu_jaunty_bee": true,
-    "tengu_jaunty_charm": null,
+    "tengu_jaunty_breeze": 0,
+    "tengu_jaunty_charm": {
+      "ttl_seconds": 300,
+      "cc_closed_turn_ttl_seconds": 600
+    },
     "tengu_jaunty_ember": true,
     "tengu_jaunty_umbrella": true,
     "tengu_jaunty_wave": 100,
@@ -1111,14 +1115,15 @@
     "tengu_majestic_lollipop": true,
     "tengu_malformed_tool_use_clean_retry": true,
     "tengu_malort_pedway": {
-      "enabled": false,
+      "enabled": true,
       "pixelValidation": false,
       "clipboardPasteMultiline": true,
       "screenshotFilter": true,
       "mouseAnimation": true,
       "hideBeforeAction": true,
-      "autoTargetDisplay": true,
-      "coordinateMode": "pixels"
+      "autoTargetDisplay": false,
+      "coordinateMode": "pixels",
+      "organizationDecides": true
     },
     "tengu_managed_config_prefetch_off": false,
     "tengu_maple_ferry": 0,
@@ -1196,6 +1201,7 @@
     "tengu_memoized_wreath": false,
     "tengu_mended_kite": false,
     "tengu_mended_ribbon": false,
+    "tengu_merry_eclipse": false,
     "tengu_merry_floyd": true,
     "tengu_merry_hanrahan": true,
     "tengu_merry_kite": 1,
@@ -1275,7 +1281,6 @@
     "tengu_noble_spring": false,
     "tengu_noble_sundae": 0,
     "tengu_noble_twilight": [],
-    "tengu_noble_wind": "off",
     "tengu_non_deferrable_builtins": {},
     "tengu_noreread_q7m_velvet": false,
     "tengu_ochre_bittern": false,
@@ -1606,7 +1611,6 @@
     "tengu_shiny_scroll": false,
     "tengu_shiny_stardust": false,
     "tengu_shoji_engine": false,
-    "tengu_sideways_crab": false,
     "tengu_silent_harbor": false,
     "tengu_silent_heron": 0,
     "tengu_silk_almanac": false,
@@ -1685,7 +1689,7 @@
     "tengu_snug_star": true,
     "tengu_snug_storm": null,
     "tengu_snuggly_dongarra": true,
-    "tengu_snuggly_gizmo": false,
+    "tengu_snuggly_gizmo": true,
     "tengu_snuggly_kahan": true,
     "tengu_snuggly_meadow": false,
     "tengu_snuggly_mist": true,
@@ -2896,7 +2900,7 @@
       }
     }
   },
-  "cachedFeatureFlagsAt": 1796386808637,
+  "cachedFeatureFlagsAt": 1796401884219,
   "cachedGrowthBookFeatures": {
     "bot_protected_tengu_compressed_zephyr": true,
     "bot_protected_tengu_ethereal_honey": "all_shell",
@@ -3451,6 +3455,7 @@
       "published": "off"
     },
     "tengu_delightful_goblet": true,
+    "tengu_delightful_magpie": false,
     "tengu_desktop_upsell": {
       "enable_shortcut_tip": true,
       "enable_startup_dialog": false
@@ -3812,7 +3817,6 @@
     "tengu_idempotent_pine": 0,
     "tengu_idle_amber_finch": false,
     "tengu_immediate_model_command": true,
-    "tengu_immutable_crab": false,
     "tengu_immutable_pebble": true,
     "tengu_import": true,
     "tengu_inked_lantern": false,
@@ -3826,7 +3830,11 @@
     "tengu_iterative_haven": false,
     "tengu_jade_anvil_4": false,
     "tengu_jaunty_bee": true,
-    "tengu_jaunty_charm": null,
+    "tengu_jaunty_breeze": 0,
+    "tengu_jaunty_charm": {
+      "ttl_seconds": 300,
+      "cc_closed_turn_ttl_seconds": 600
+    },
     "tengu_jaunty_ember": true,
     "tengu_jaunty_umbrella": true,
     "tengu_jaunty_wave": 100,
@@ -3974,14 +3982,15 @@
     "tengu_majestic_lollipop": true,
     "tengu_malformed_tool_use_clean_retry": true,
     "tengu_malort_pedway": {
-      "enabled": false,
+      "enabled": true,
       "pixelValidation": false,
       "clipboardPasteMultiline": true,
       "screenshotFilter": true,
       "mouseAnimation": true,
       "hideBeforeAction": true,
-      "autoTargetDisplay": true,
-      "coordinateMode": "pixels"
+      "autoTargetDisplay": false,
+      "coordinateMode": "pixels",
+      "organizationDecides": true
     },
     "tengu_managed_config_prefetch_off": false,
     "tengu_maple_ferry": 0,
@@ -4059,6 +4068,7 @@
     "tengu_memoized_wreath": false,
     "tengu_mended_kite": false,
     "tengu_mended_ribbon": false,
+    "tengu_merry_eclipse": false,
     "tengu_merry_floyd": true,
     "tengu_merry_hanrahan": true,
     "tengu_merry_kite": 1,
@@ -4138,7 +4148,6 @@
     "tengu_noble_spring": false,
     "tengu_noble_sundae": 0,
     "tengu_noble_twilight": [],
-    "tengu_noble_wind": "off",
     "tengu_non_deferrable_builtins": {},
     "tengu_noreread_q7m_velvet": false,
     "tengu_ochre_bittern": false,
@@ -4469,7 +4478,6 @@
     "tengu_shiny_scroll": false,
     "tengu_shiny_stardust": false,
     "tengu_shoji_engine": false,
-    "tengu_sideways_crab": false,
     "tengu_silent_harbor": false,
     "tengu_silent_heron": 0,
     "tengu_silk_almanac": false,
@@ -4548,7 +4556,7 @@
     "tengu_snug_star": true,
     "tengu_snug_storm": null,
     "tengu_snuggly_dongarra": true,
-    "tengu_snuggly_gizmo": false,
+    "tengu_snuggly_gizmo": true,
     "tengu_snuggly_kahan": true,
     "tengu_snuggly_meadow": false,
     "tengu_snuggly_mist": true,
@@ -5036,7 +5044,7 @@
     "tengu_zippy_pine": false,
     "tengu_zippy_sparrow": false
   },
-  "cachedGrowthBookFeaturesAt": 1796386808637,
+  "cachedGrowthBookFeaturesAt": 1796401884219,
   "fable51OrgPickMoveDone": true,
   "pluginUsage": {
     "cc-plugin-sec-default@builtin": {
@@ -5219,7 +5227,7 @@
   "metricsStatusCacheByPrincipal": {
     "acct:2140d2b0-df92-43d6-9720-e38cf14edc7b/e1b6e5ca-e11f-4fe9-a138-0e3e2ab884fb": {
       "enabled": true,
-      "timestamp": 1796312463524
+      "timestamp": 1796398884572
     }
   },
   "tipLifetimeShownCounts": {

@@ -5,11 +5,11 @@
   "tipsHistory": {
     "artifact-publish-plan": 13,
     "new-user-warmup": 8,
-    "plan-mode-for-complex-tasks": 13,
+    "plan-mode-for-complex-tasks": 20,
     "memory-command": 17,
     "theme-command": 3,
     "status-line": 4,
-    "prompt-queue": 9,
+    "prompt-queue": 20,
     "enter-to-steer-in-relatime": 4,
     "install-github-app": 17,
     "install-slack-app": 17,
@@ -23,9 +23,9 @@
     "remote-control": 20,
     "voice-mode": 20,
     "focus-view": 20,
-    "you-should-know-plugin": 5,
-    "workflow-size-prompting-ambient": 5,
-    "artifact-duplicate": 6,
+    "you-should-know-plugin": 20,
+    "workflow-size-prompting-ambient": 20,
+    "artifact-duplicate": 20,
     "feedback-command": 7,
     "color-when-multi-clauding": 13,
     "permissions": 13,
@@ -5178,11 +5178,11 @@
   "tipLifetimeShownCounts": {
     "artifact-publish-plan": 2,
     "new-user-warmup": 3,
-    "plan-mode-for-complex-tasks": 3,
+    "plan-mode-for-complex-tasks": 4,
     "memory-command": 2,
     "theme-command": 1,
     "status-line": 1,
-    "prompt-queue": 2,
+    "prompt-queue": 3,
     "enter-to-steer-in-relatime": 1,
     "install-github-app": 2,
     "install-slack-app": 2,
@@ -5196,9 +5196,9 @@
     "remote-control": 2,
     "voice-mode": 2,
     "focus-view": 2,
-    "you-should-know-plugin": 1,
-    "workflow-size-prompting-ambient": 1,
-    "artifact-duplicate": 1,
+    "you-should-know-plugin": 2,
+    "workflow-size-prompting-ambient": 2,
+    "artifact-duplicate": 2,
     "feedback-command": 1,
     "color-when-multi-clauding": 1,
     "permissions": 1,
@@ -5275,11 +5275,11 @@
     },
     "plugin": {
       "tipId": "you-should-know-plugin",
-      "numStartups": 5
+      "numStartups": 20
     },
     "config": {
       "tipId": "workflow-size-prompting-ambient",
-      "numStartups": 5
+      "numStartups": 20
     },
     "permissions": {
       "tipId": "permissions",
@@ -5299,5 +5299,6 @@
   "hasOpenedAgentsView": true,
   "agentLastUsed": {
     "bg": 1796378449283
-  }
+  },
+  "promptSuggestionUnusedStreak": 20
 }

@@ -85,3 +85,5 @@
 {"display":"before that, 1. Is the ~/.claude/ dir the soruce of all the info  wer are using?","pastedContents":{},"timestamp":1796386510133,"project":"/home/asoeiro/GNX/environments/acome/doc/mapping_ongoing","sessionId":"86fd1a9d-dba2-4b96-ae4f-2e039e18fa0d"}
 {"display":"yes, but where you fetch infor and wahtnot","pastedContents":{},"timestamp":1796386532786,"project":"/home/asoeiro/GNX/environments/acome/doc/mapping_ongoing","sessionId":"86fd1a9d-dba2-4b96-ae4f-2e039e18fa0d"}
 {"display":"can i make ~/.claude/ be a git repo?","pastedContents":{},"timestamp":1796386554352,"project":"/home/asoeiro/GNX/environments/acome/doc/mapping_ongoing","sessionId":"86fd1a9d-dba2-4b96-ae4f-2e039e18fa0d"}
+{"display":".","pastedContents":{},"timestamp":1796386807616,"project":"/home/asoeiro/.claude","sessionId":"a0a54208-d777-429b-a156-92417d6a7779"}
+{"display":"i want to push this repo but i want to use an ssh key alternative with the name asoeiro something","pastedContents":{},"timestamp":1796386822515,"project":"/home/asoeiro/.claude","sessionId":"a0a54208-d777-429b-a156-92417d6a7779"}

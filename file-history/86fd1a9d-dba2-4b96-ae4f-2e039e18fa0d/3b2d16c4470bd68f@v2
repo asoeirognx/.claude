@@ -1,0 +1,152 @@
+# Generix RTE language — working notes
+
+Condensed from `~/GNX/documentation/rte/` plus reading the real ACOME mapping
+(`environments/acome/doc/mapping_ongoing/sending_idoc_to_xcbl/current_rte/*.rte`, 2 976 lines).
+**Authoritative source for the language: `rte/RTE_latest.pdf`** (RTE Reference guide, 26/06/2026,
+product 6.2, 213 p.). Page numbers below = that PDF unless stated. Anything marked *(observed)* comes
+from real code, not from the manual. Anything marked *(unverified)* I could not confirm.
+
+> The two other PDFs `RTE_Language_old.pdf` and `RTE_Language_new.PDF` are **byte-identical** (cmp) —
+> the old TradeXpress 5.2 guide (2017, 206 p.). It documents things GIS does NOT support
+> (regex matching, coprocesses `|cmd`, inline C, database scanning). Use it only for the XML-to-XML
+> background (its §4.9). When the two disagree, `RTE_latest` wins.
+
+## 1. What RTE is
+- *Reliable Translation Engine*: a **data-driven** text/EDI/XML/JSON translation language. Script
+  extension `.rte`, encoding **UTF-8** (p.94). Interpreted/JIT inside GIS — no compile step (p.11).
+- Runs through the **RTE Interpreter business task** in a BPMN process (p.100). Typical IDoc→XCBL set-up:
+  see `GENERIX_FLOWS.md`.
+- No regex, no coprocesses in GIS (p.10). Associative arrays; variables need no declaration.
+
+## 2. Script skeleton and block order (p.24-26)
+```
+#define ... / #include "file.inc"      header (before begin)
+schema "x.xsd" validating, receiving    XML only
+schema "y.xsd" validating, building
+begin ... endbegin                      once, before reading input (must be first block)
+nodein ... endnodein                    XML input nodes   (EDI: segment / flat: line)
+default ... enddefault                  only for flat/EDI, if nothing matched
+end ... endend                          once, after all input (must be last block)
+function ... endfunction                user functions, AFTER all statement blocks
+```
+- Blocks execute **in input order**, not script order. First matching block wins for line/segment.
+- `line` and `segment` can't be mixed at the same level. In XML translators **`segment` is forbidden** —
+  use `nodein`/`nodeout`.
+- `nodein` must stand alone (never nested). `nodeout` may sit inside begin/nodein/end/functions but not
+  inside another nodeout (p.62).
+
+## 3. Identifiers — type is the first letter(s) (p.29-31)
+| prefix | type | notes |
+|---|---|---|
+| `t` | text | unlimited length |
+| `n` | number | int or double, starts at 0 |
+| `b` | boolean | `TRUE` / `FALSE` |
+| `ta` `na` `ba` | arrays | associative: index can be text or int (0-based); free-form keys |
+| `tf` `nf` `bf` | functions | return text/number/bool; 3rd char uppercase (`tfFoo`) |
+| `p` | parameter | `pFileName` = parameter `FileName` (p.103). `pDOF.*`/`pDOC.*` = doc properties |
+| `s` | env var | `sHOME`, `sEDIHOME` |
+| `c` | static counter | `cCountAck:R08` pattern *(observed)* |
+| `f` | file var | `.EXIST .SIZE .NAME ...` |
+| `q` | query cursor | Mongo `db.xxx.find()` |
+| `js` | JSON | `loadjson()` |
+| `e` | XML/EDI element | `eEName` element value, `eAAttr` attribute (XML) |
+| `g` / `G` | group / node path | see §6 |
+- **Local variables**: add `l` after the type: `nlCount`, `tlText`, `talArr`. Only function
+  *parameters* and `l`-variables are local. **Everything else is global**, even if first assigned
+  inside a function (p.28-30). Don't use a global as a function return carrier.
+- Constants: `EMPTY`, `NL` (LF), `WNL` (CRLF), `TRUE`, `FALSE`, `EOL`, `EOF`.
+
+## 4. Statements
+- Assignment `:=` ; comparison `=`, `<>`, `<`, `<=`, `>`, `>=`; logic `and or not` (precedence
+  not > and > or). `if cond then ... else ... endif`.
+- Loops: `while cond do ... endwhile`; `while tKey in taArr do` (keys in **alphabetical** order);
+  `while fF in "dir/glob*"`; `break`, `continue`. `switch x / case "a": / case "b": ... / default: / endswitch`
+  — several `case` labels stacked with one body are an OR *(observed, e.g. BT-3)*.
+- `n++ / n--`. Line continuation `\`. Comments `! to end of line` and `/* */` (no nesting).
+- `#define NAME value` and macros `#define M(a,b) expr`. `#include "x.inc"` must precede `begin`;
+  searched in `--include` dirs, `sHOME/include`, `sEDIHOME/include`. (Manual says quotes "not
+  implemented" yet every real file uses quotes — trust the files.)
+
+## 5. Built-in functions seen in the ACOME mapping (manual §17, p.125+)
+| fn | behaviour (verified in manual) |
+|---|---|
+| `build(a, b, ...)` | concat print-list into text; also number→text. `build(n:0.2)` formats 2 decimals |
+| `substr(t, pos, len)` | **1-based**; warns if pos beyond end |
+| `index(t, s [,off])` | **1-based** position; **0 if absent** |
+| `length(t)` | char count |
+| `split(t, taArr, "sep")` | fills `taArr` (1-based in practice *(observed `taCODE_VALUE[1]`)*), returns count |
+| `peel(t, chars)` | removes chars **only at both ends** (like trim), char-set not string |
+| `strip(t, chars)` | removes the chars **everywhere** in the string |
+| `replace(t, from, to)` | char-by-char map; chars with no counterpart in `to` are deleted |
+| `number(t)` | text→number; returns 0 + logs error if invalid |
+| `time("now","%Y%m%d%H%M%S")` / `time("%fmt")` | time/format; `%y %Y %m %d %H %M %S %a ...` p.76 |
+| `tolower/toupper` | case |
+| `print(...)`, `log(...)`, `debug(...)` | stdout / stderr(report) / debug. **No automatic newline** |
+| `valid(MESSAGE_OUT)`, `print(MESSAGE_OUT)` | XML-to-XML: `_IN`/`_OUT` suffix mandatory |
+| `loadjson`, `db.x.find`, `sqlExec`, `http` ... | exist; not used in this mapping |
+- Print formats: `x:8` min width, `x:R8` right-justify, `:0.2` decimals, `:*.*` run-time widths (p.71-74).
+- LOGLEVEL: ≤0 info, 1 warning (default), 2 debug (`debug()` prints), ≥3 error (p.106).
+- Time/format token traps: month `%m`, minutes `%M`.
+
+## 6. XML-to-XML translation — the part this mapping lives in (p.58-62 + old guide §4.9)
+```
+schema "CUSTOM/<input>.xsd"  validating, receiving     ! IDoc XSD (input)
+schema "xcbl/v4_0/financial/v1_0/financial.xsd" validating, building   ! XCBL (output)
+```
+- Schemas are resolved under `sHOME/messages` then `sEDIHOME/messages` (that is why the `.bar`
+  ships `messages/CUSTOM.zip` and `messages/xcbl.zip`).
+- **`nodein S<NodeName> g<G1>,g<G2>...`** : `S` + element name; the `g…` list is the **ancestor path
+  from the root down to the parent**, each prefixed `g`+`G`.
+  Reading: `nodein SMWSKZ gGZINVOI02,gGIDOC,gGE1EDK04` ≙ `/ZINVOI02/IDOC/E1EDK04/MWSKZ`.
+  Inside, `eE<Name>` = this node's text, `eA<attr>` = attribute. The block fires for **each occurrence**.
+- Siblings are visited in document order, so a `nodein` for a parent's *first* child (e.g. `QUALF`)
+  must stash its value in a variable that the later `nodein` for `DATUM`/`BELNR` reads
+  *(observed: `tHeaderDatumQualf`, `tLineQualf`)* — **this pairing depends on XSD/IDoc element order**.
+- **`nodeout S<Name> g…` … `endnodeout`** creates one output element at that path; set its value with
+  `eE<Name> := ...`, an attribute with `eA<attr> := ...`. Namespaced elements keep the prefix:
+  `nodeout Score:Date gGInvoice,gGInvoiceHeader,...`  and `eEcore:Date := ...`.
+- **Group markers** *(inferred from the ACOME code, not stated in the manual)*: writing
+  `nodeout SInvoiceItemDetail gGInvoice,gGInvoiceDetail,gGListOfInvoiceItemDetail` with a dummy value
+  (`build("LINE$", n)`) appears to open a **new repetition** of the repeating group (new line, new charge…);
+  subsequent nodeouts below that group attach to it. Not writing the marker probably merges repetitions.
+  Observed side-effect: in one example the dummy value leaked as `<core:InvoiceItemDetail>LINE$1</…>`
+  (see `XCBL_STRUCTURE.md`).
+- `nodeset … endnodeset` (inside a nodein with *cloning*) modifies/deletes existing nodes (p.60-62).
+- Output element **order must follow the output XSD sequence** — a comment in the ACOME code warns that
+  `PricingType/UnitPrice` must be written before `PriceBasisQuantity` to match `PriceType.xsd`.
+- Wrong namespace on a group (`gGcore:CountryOfOrigin` instead of `gGCountryOfOrigin`) *silently* produces a
+  wrong-namespace element that downstream mappings never match *(observed, BT-159 fix)*.
+- The XML declaration `<?xml version="1.0" encoding="UTF-8" standalone="no"?>` is added automatically;
+  never print it yourself (p.62).
+- The engine reads XML in the declared encoding (UTF-8 default); EDI/flat default is UNOD (Latin-2) (p.90).
+
+## 7. Runtime properties set from the script (manual chapter 14 "Document and document file properties")
+- `pDOF.INPUT.NAME` / `pDOF.OUTPUT.NAME` rename the input/output document file (used by the ACOME `end` block).
+- Parameters are given in the BPMN task or `-v NAME=value`; read as `pNAME`.
+- Many more document properties exist (`pDOC.NUMBER`, `pDOC.STATUS`, `pDOC.PROCESSING_WAY`, …) — see
+  `AIO_MISC_SUMMARY.md` (editable_properties) and manual §14.
+
+## 8. Testing & deployment (GIS RTE studio, p.94-99)
+- Path: Menu → Home → Environments → {env} → Repository → **RTE studio**. File → Save/Import/Backup/Deploy.
+- Deployed scripts become templates of type `RTE_SOURCE` (Repository → Templates).
+- Studio tests live in `sHOME/test/<script>/init.tst` (+ `in/` and `out/result.out|log|properties`).
+  Limits: manual setup, **no automatic comparison**, scripts using collections can't be tested.
+- To run for real: BPMN with an *RTE Interpreter* task (timeout default 600 s, option string
+  `-c/-co` charset, `-I` include dir, `--loglevel`, `-p`, `-v`).
+
+## 9. Gotchas collected
+1. `peel` ≠ `strip` (ends vs everywhere). The ACOME code uses `peel(x, "/")` to trim a joined note.
+2. `index`/`substr` are 1-based; `split` result index base: use `[1]`.
+3. Variables are global by default — loops that reuse `nIndex`/`tTmp` across functions can clobber each other
+   (`bfBuildHeader` and `end` share `nIndex`).
+4. Text vs number: arithmetic needs `number(text)`; to emit a number use `build(n)`.
+5. SAP amounts can carry a trailing minus (`1724.01-`) → normalise before `number()`
+   (`tfNormalizeSapAmount` in the mapping).
+6. `nodein` pairing relies on order inside each IDoc segment (QUALF before value).
+7. Same-path `nodein` blocks may be declared several times and all run (the ACOME file declares e.g.
+   `E1EDP05/BETRG` three times, each storing under a different key).
+8. Assigning an empty `eE…` still creates the element? *(unverified)* — the ACOME code guards most
+   `nodeout`s with `if x <> EMPTY then`; follow that pattern.
+9. `print` adds no newline; `log` goes to the report, not the output file.
+10. Manual (p.62) — the XML translator `schema ... validating` exists to validate both sides; a schema
+    violation shows up in the task report, not as an RTE syntax error *(unverified in practice)*.

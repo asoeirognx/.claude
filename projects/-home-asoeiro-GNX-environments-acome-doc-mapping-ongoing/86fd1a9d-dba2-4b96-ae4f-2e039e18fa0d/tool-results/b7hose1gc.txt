@@ -1,0 +1,602 @@
+Claude installation and getting-started guide (Generix work computer)
+This guide applies to the Generix work computer and to the Claude account of the Generix organization. It does not apply to a personal computer.
+All commands in this guide are typed in Windows PowerShell (Start menu > "PowerShell"), without administrator rights unless stated otherwise.
+Sources: email from Stéphane ENOTO announcing the Claude licences, README of the Generix repository generix-group/genx-gdp-plugin-claude-b2b-support, and the official Claude Code documentation (https://code.claude.com/docs).
+Contents
+1.	Before you start
+2.	Join the Generix Claude organization
+3.	Install the Claude app and Claude Code
+4.	Create your GitHub account and get access to the repository
+5.	Get the plugins: from GitHub or locally
+6.	Install the plugins by role (N2, N3 / R&D, management)
+7.	Declare your role and your validator
+8.	Connect the connectors (MCP servers)
+9.	Using the Claude app
+10.	Claude Code in VS Code or PyCharm
+11.	Writing a good request; creating an agent or a skill
+1. Before you start
+1.1 What to do before the onboarding session
+The Claude licence is for professional use only. A one-hour onboarding session (deployment on the computer, getting started, daily use) is organized by Stéphane ENOTO on Monday 30 November 2026; it is recorded for those who cannot attend. It assumes that each computer is ready:
+1.	you have joined the Generix Claude organization (§ 2);
+2.	you have installed the Claude app (§ 3.1);
+3.	you have created your GitHub account with your Generix address and sent your GitHub username (§ 4.1 and 4.2).
+The rest of the configuration (plugins, role, connectors, § 5 to 8) is done during the session. If you have difficulties before the session: Stéphane ENOTO or Stevi.
+If you have not received the Teams invitation to the session, report it to Stéphane ENOTO on Teams.
+1.2 Condition set by the Generix repository
+The plugin repository sets a condition: no role is deployed for another person until the data processing agreement (DPA) with the providers is validated, and without the approval of management. This point is handled by the organizer of the deployment; you have nothing to do, except not install the plugins on your own before the session.
+The role assigned to you (N2, N3 / R&D or management) is confirmed during the session.
+1.3 What the computer needs
+
+1.4 Install everything at once (PowerShell)
+winget is the Windows 11 software manager. Each line installs one piece of software; skip those already installed.
+winget install --id Git.Git -e
+winget install --id Python.Python.3.12 -e
+winget install --id OpenJS.NodeJS.LTS -e
+winget install --id GitHub.cli -e
+
+Close and reopen PowerShell (so that the PATH is reloaded), then check:
+git --version
+python -c "print(12345)"
+node --version
+gh --version
+
+Without winget, download the installers:
+Git: https://git-scm.com/download/win
+Python: https://www.python.org/downloads/windows/ (tick "Add python.exe to PATH")
+Node.js LTS: https://nodejs.org/
+GitHub CLI: https://cli.github.com/
+On Windows, python may only be a Microsoft Store alias (message "No runtimes are installed" or the Store opens). To find out:
+Get-Command python | Select-Object Source
+
+If the path contains WindowsApps, it is the alias: install Python (above), then disable the alias in Settings > Apps > Advanced app settings > App execution aliases (French UI: « Paramètres > Applications > Paramètres avancés des applications > Alias d'exécution d'applications ») (untick python.exe and python3.exe).
+2. Join the Generix Claude organization
+1.	You receive an email from Yannick, the workspace administrator, telling you that you have a licence and inviting you to join the Generix Claude organization ("Claude Entreprise GNX").
+2.	Click the invitation link in the email. Do not create a separate Claude account before this step.
+3.	Sign in with your @generixgroup.com address. Depending on the organization's setting, sign-in goes through the Generix SSO or through a code received by email.
+4.	You land on https://claude.ai, in the organization's space. The organization name is shown in the account menu, at the bottom left.
+5.	If you already had a personal Claude account with the same address, check in this menu that you are on the Generix organization before working. Conversations from a personal account are outside the Generix framework.
+Never process client data with a personal account.
+3. Install the Claude app and Claude Code
+3.1 Claude app (desktop)
+1.	Download the app for Windows: https://claude.ai/download or install it in PowerShell:
+   winget install --id Anthropic.Claude -e
+
+2.	Open it, then sign in with the organization account (§ 2).
+3.	The app and the https://claude.ai website share conversations, projects and connectors.
+3.2 Claude Code (command line)
+Claude Code is the agent that works in your folders: it reads files, runs commands and uses the Generix plugins. It is not required before the session, but can be installed in advance.
+1.	Open PowerShell (not as administrator) and run the official installer:
+   irm https://claude.ai/install.ps1 | iex
+
+Alternative method, with winget (updates are then done with winget upgrade):
+   winget install --id Anthropic.ClaudeCode -e
+
+2.	Close and reopen PowerShell, then check:
+   claude --version
+   claude doctor
+
+If claude is not recognized, the official installer puts it in %USERPROFILE%\.local\bin. Check that it is there, then add it to the user PATH and reopen PowerShell:
+   Test-Path "$env:USERPROFILE\.local\bin\claude.exe"
+   [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path","User") + ";$env:USERPROFILE\.local\bin", "User")
+
+3.	Go to a working folder and start Claude Code:
+   cd C:\dev
+   claude
+
+4.	On first launch, choose sign-in with a Claude account, then confirm in the browser with the Generix organization account.
+5.	In the session, /status shows the connected account and organization. Check that it is Generix.
+Useful commands in a session: /help, /status, /plugin, /mcp, /agents, /clear (new conversation), /exit.
+Useful commands in PowerShell: claude update (update, official installer), claude doctor (installation diagnostics), claude -c (resume the last conversation of the folder).
+Official Claude Code documentation: https://code.claude.com/docs
+4. Create your GitHub account and get access to the repository
+The Generix plugins are in a private GitHub repository of the generix-group organization. For the N2 and N3 / R&D roles, this repository is also your working folder: fixes are delivered by branch and pull request. A GitHub account is therefore required in all cases for these roles.
+4.1 Create the account
+1.	Go to https://github.com/?locale=fr-fr and click « S'inscrire » ("Sign up"). Direct sign-up page: https://github.com/signup
+2.	Sign up with your @generixgroup.com address. If you already have a GitHub account, add this address to it: https://github.com/settings/emails
+3.	Enable two-factor authentication: https://github.com/settings/security. It is often required by organizations.
+The repository link, https://github.com/generix-group/genx-gdp-plugin-claude-b2b-support, shows a 404 error until you are added to the Generix GitHub organization. This is normal: the repository is private. It is not used to create the account.
+4.2 Request access
+1.	Send your GitHub username (the account name, not the email address) to Stéphane ENOTO on Teams, in the "Claude Acess" channel.
+2.	You receive an invitation to the generix-group organization by email. Accept it, or accept it from https://github.com/orgs/generix-group/invitation (also visible on https://github.com/notifications).
+3.	Check: https://github.com/generix-group/genx-gdp-plugin-claude-b2b-support now displays, without a 404.
+For the R&D role, also request access to the GitLab repository gis/gis-aio-conf (RTE standards).
+4.3 Configure your Git identity
+git config --global user.name "Prénom NOM"
+git config --global user.email "prenom.nom@generixgroup.com"
+
+4.4 Authenticate the computer with GitHub
+Claude Code has no GitHub token of its own. It calls git and uses the credentials already stored on the computer. So git must know how to authenticate, once and for all.
+Recommended method: GitHub CLI.
+gh auth login -h github.com -p https -w   # browser sign-in, HTTPS protocol
+gh auth setup-git                          # git now uses these credentials
+gh auth status                             # check: signed-in account
+
+gh auth login displays a one-time code and opens https://github.com/login/device: paste the code there and confirm. gh creates and stores the token itself: no token to create by hand.
+Repository access check, without downloading anything:
+git ls-remote https://github.com/generix-group/genx-gdp-plugin-claude-b2b-support.git HEAD
+
+A line with a commit identifier and HEAD: access works. "Repository not found": the invitation has not been accepted, or the connected account is not the right one (gh auth status).
+Alternative method: personal access token (PAT), if browser sign-in is not possible.
+1.	Open https://github.com/settings/personal-access-tokens/new (GitHub > Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token).
+2.	Resource owner: generix-group. Repository: only genx-gdp-plugin-claude-b2b-support.
+3.	Permissions: Contents read and write (write is needed to push your branches), Pull requests read and write.
+4.	Short duration (90 days at most). If the organization requires it, authorize the token for it.
+5.	On the first git clone, Git Credential Manager asks for a username: enter your GitHub username and, as password, the token. It is then stored in the Windows credential manager.
+What the Claude Code documentation says: setting a GITHUB_TOKEN variable in the environment is not enough to authenticate automatic plugin updates. Only a git credential helper counts, for example the one from gh, which itself reads GH_TOKEN and GITHUB_TOKEN.
+Never paste a token in a file of the repository, in a .mcp.json or in a conversation with Claude.
+4.5 Clone the repository
+New-Item -ItemType Directory -Force C:\dev | Out-Null
+cd C:\dev
+git clone https://github.com/generix-group/genx-gdp-plugin-claude-b2b-support.git
+cd .\genx-gdp-plugin-claude-b2b-support
+git status
+
+If the clone succeeds, the computer is ready for the next step. To get new changes later: git pull in this folder.
+5. Get the plugins: from GitHub or locally
+Two ways to declare the Generix "marketplace" (the plugin catalogue, named generix-b2b) to Claude Code.
+
+5.1 From GitHub
+claude plugin marketplace add https://github.com/generix-group/genx-gdp-plugin-claude-b2b-support.git
+claude plugin marketplace list
+
+The address must end with .git. Otherwise, Claude Code returns Invalid marketplace schema from URL. The list must show generix-b2b.
+Updates:
+claude plugin marketplace update generix-b2b
+claude plugin update aio-support@generix-b2b
+
+Automatic updates are disabled by default. To enable them: /plugin in a session, marketplaces tab. They use the git credentials of the computer (§ 4.4) and ask for nothing on screen.
+5.2 Locally
+1.	Get a copy of the repository on the disk, either:
+the clone from § 4.5 (C:\dev\genx-gdp-plugin-claude-b2b-support);
+or the zip archive of the main branch, downloaded in the browser once access is granted (§ 4.2): https://github.com/generix-group/genx-gdp-plugin-claude-b2b-support/archive/refs/heads/main.zip (or the "Code" > "Download ZIP" button on the repository page), then unzipped:
+     Expand-Archive "$env:USERPROFILE\Downloads\genx-gdp-plugin-claude-b2b-support-main.zip" -DestinationPath C:\dev
+     Get-ChildItem -Recurse C:\dev\genx-gdp-plugin-claude-b2b-support-main | Unblock-File
+
+Unblock-File removes the "downloaded from the Internet" mark that prevents PowerShell from running the scripts in the zip. The resulting folder is named genx-gdp-plugin-claude-b2b-support-main: adapt the paths below.
+2.	Declare this folder as a marketplace, then check:
+   claude plugin marketplace add C:\dev\genx-gdp-plugin-claude-b2b-support
+   claude plugin marketplace list
+
+If the full path C:\… is rejected, use a relative path: cd C:\dev then claude plugin marketplace add .\genx-gdp-plugin-claude-b2b-support.
+3.	To update: git pull in the clone, or replace the folder with a more recent copy of the zip; then /reload-plugins in the session, or open a new session.
+The local mode does not replace the clone for delivering a fix: delivery is always done by branch and PR.
+6. Install the plugins by role
+The generix-b2b catalogue contains a base and plugins by role. The aio-core base installs automatically with any role plugin.
+
+N3 and R&D are one and the same role in the repository.
+6.1 N2 role
+claude plugin install aio-support@generix-b2b
+claude plugin install aio-rd@generix-b2b
+claude plugin list
+
+Then synchronize the AIO code cache once, from the aio folder of the clone (details in the aio-rd skill):
+cd C:\dev\genx-gdp-plugin-claude-b2b-support\aio
+.\scripts\Sync-AioSrc.ps1
+
+If PowerShell refuses to run the script ("running scripts is disabled on this system"), allow local scripts for your account only, then run it again:
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+
+6.2 N3 / R&D role
+claude plugin install aio-rd@generix-b2b
+claude plugin list
+
+The standards are fetched on demand from the aio folder of the clone:
+cd C:\dev\genx-gdp-plugin-claude-b2b-support\aio
+.\scripts\Sync-StdRte.ps1 -Version <x.y>
+
+6.3 Checks
+claude plugin list
+
+The list must show aio-core, aio-support and, depending on the role, aio-rd, all enabled.
+If the old gis-rte plugin is present, uninstall it; it contains the same skills, without a guardrail. Never keep both:
+  claude plugin uninstall gis-rte@generix-gis
+
+The installed version is the one given by claude plugin list.
+6.4 Working folder
+N2 and N3 / R&D roles: open Claude Code in the clone of the repository. The AIO part is in the aio\ subfolder: fixes go in aio\client_rte\ or aio\corrections\, on a branch, never on main.
+cd C:\dev\genx-gdp-plugin-claude-b2b-support
+git switch -c correction/<ticket>-<topic>   # new working branch
+claude
+
+6.5 Finding the plugins in the Claude app
+Installed plugins are also visible in the Claude app: Settings > Customize > Plugins tab (French UI: « Paramètres > Personnalisation > onglet Plug-ins »).
+From your organization (French UI: « De votre organisation »): the plugins pre-installed by Generix (for example Claude Data). Nothing to do.
+From marketplaces you've added (French UI: « Depuis les marketplaces que vous avez ajoutées »): Aio core, Aio support and, depending on the role, Aio rd, with the label "Installed locally" (French UI: « Installé localement »).
+
+If an expected plugin is missing from this screen, go back to § 6.1 or 6.2, then the claude plugin list check in § 6.3.
+7. Declare your role and your validator
+Permissions do not come from the installed plugins but from the role declared on the computer. Without a declared role, the agent stays read-only. Without a validator, any signed internal note and any text intended for the client is refused.
+From the aio folder of the clone:
+cd C:\dev\genx-gdp-plugin-claude-b2b-support\aio
+python hooks\gis_guard.py identite --role n2 --validateur "Prénom NOM"
+python hooks\gis_guard.py roles
+
+Replace n2 with rd or pilotage depending on the role. The file created is %USERPROFILE%\.gis-support\identite.json, outside the repository. To read it back:
+Get-Content "$env:USERPROFILE\.gis-support\identite.json"
+
+Common rules applied by the guardrail, whatever the role:
+AIO production is read-only; writing in pre-production only;
+never done by the AI: replay in production, Jira creation, priority change;
+no commit or push on the main branch;
+a refusal starts with gis-guard :. Do not bypass it. If the need is legitimate, ask management.
+With the shared server (§ 8.3), the role is assigned by the server and no longer by this file.
+8. Connect the connectors (MCP servers)
+An MCP server gives Claude tools towards a system: ServiceNow, the AIO platform, Jira. Each role works without a connector: the skills then say what to provide by hand (ticket export, screenshot, log, file).
+8.1 List of servers
+
+The skills and the guardrail expect these exact names.
+8.2 Local servers
+1.	Copy the role template, for example aio\roles\n2\mcp.json.example, to .mcp.json in the working folder:
+   cd C:\dev\genx-gdp-plugin-claude-b2b-support
+   Copy-Item .\aio\roles\n2\mcp.json.example .\.mcp.json
+
+2.	Define the environment variables of the computer (never a hard-coded value in the file):
+
+In PowerShell, for your account and permanently (the paths are examples, the Entra values are provided by the team):
+   [Environment]::SetEnvironmentVariable("AIO_MCP_DIR", "C:\dev\genx-gdp-app-aio-mcp", "User")
+   [Environment]::SetEnvironmentVariable("SNOW_MCP_DIR", "C:\dev\snow-mcp", "User")
+   [Environment]::SetEnvironmentVariable("SNOW_CREDENTIALS_DIR", "$env:USERPROFILE\.snow-credentials", "User")
+   [Environment]::SetEnvironmentVariable("SNOW_AUTH_MODE", "<value provided>", "User")
+   [Environment]::SetEnvironmentVariable("SNOW_ENTRA_TENANT_ID", "<value provided>", "User")
+   [Environment]::SetEnvironmentVariable("SNOW_ENTRA_CLIENT_ID", "<value provided>", "User")
+
+Close and reopen PowerShell, then check: Get-ChildItem Env: | Where-Object Name -Match '^(AIO|SNOW)_'.
+3.	Restart the Claude Code session, then /mcp to see the connected servers. Outside a session: claude mcp list.
+4.	Check: ask "who am I on aio-mcp?" then "list my environments". Claude must call aio_whoami and aio_list_environments.
+8.3 Shared server (target)
+Eventually, a single snow-mcp server and a single aio-mcp server, hosted on Azure, with sign-in through your Entra ID account on the first call (/mcp, browser). No more credentials on the computer. The configuration will normally be enforced by managed settings. Server addresses and Entra identifiers: to request from the team, they are not in any repository.
+Never use the local servers and the shared server at the same time: the tools would be duplicated.
+8.4 Claude app connectors
+The Claude app has its own connectors, enabled by the organization administrator and then authorized by each user: https://claude.ai/settings/connectors (or Settings > Connectors in the app (French UI: « Paramètres > Connecteurs »)).
+Claude Entreprise GNX is configured to rely on:
+the GIS and GES knowledge base;
+ServiceNow tickets.
+It thus brings knowledge of the product and helps with problems, RTE design and process design. The exact name of each connector to authorize is shown during the onboarding session.
+8.5 End-to-end test
+To do once the installation is finished, in a Claude Code session opened in the clone of the repository.
+1.	In PowerShell, the plugins and the role:
+   claude plugin list
+   Get-Content "$env:USERPROFILE\.gis-support\identite.json"
+
+Expected: aio-core, aio-support (and aio-rd depending on the role) enabled; the role and validator declared in § 7.
+2.	In the session, /mcp: the servers expected for your role are "connected".
+3.	A question to the knowledge base:
+   Search the knowledge base for how the standard process
+   FR_SENDING_B2G_CONTROL works. Cite the files the answer comes from.
+
+Expected: an answer that cites files of the knowledge base.
+4.	With a ServiceNow connector, reading a ticket:
+   Read ticket CS0000000, read-only, and summarize it in 3 lines. Do not modify anything.
+
+Replace CS0000000 with a real ticket from your queue. Expected: the summary, or an explicit refusal if your group does not have access to this ticket.
+5.	In the Claude app, the plugins screen (§ 6.5) and the connectors screen (§ 8.4) show what is expected.
+8.6 Diagnostics: "my Claude doesn't have ServiceNow, my colleague's does"
+Check in this order:
+1.	The connector is not authorized for your account: https://claude.ai/settings/connectors, "Connect" button (French UI: « Connecter »).
+2.	The plugin is not installed or not enabled: claude plugin list in PowerShell, or /plugin in the session.
+3.	The session is opened in a folder other than the clone of the repository: the .mcp.json from § 8.2 only applies to its folder. Close the session, cd C:\dev\genx-gdp-plugin-claude-b2b-support, run claude again.
+4.	ServiceNow permissions differ: your account is not in the same groups as your colleague's. This is fixed in ServiceNow, not in Claude.
+In Claude Code, /mcp shows the status of each server and lets you restart a connection.
+9. Using the Claude app
+The app is linked to the GIS / GES knowledge base and to ServiceNow tickets (§ 8.4): a question about the product or a ticket can be asked there directly, quoting the ticket number.
+9.1 App or Claude Code?
+
+Important point: the gis-guard guardrail only works in Claude Code. In the app, nothing technically prevents a write through a connector. Discipline relies on the request itself (§ 9.3) and on you.
+9.2 Good practices
+One project per scope (a client, or "L2 support") with project instructions: context, rules (read-only, nothing posted without validation), expected answer format.
+Reference documents in the project: procedures, glossary. No unnecessary production data.
+One conversation per ticket. Do not mix two tickets: Claude would confuse the attachments.
+Attach the files rather than describe them: ticket export, logs, execution report, invoice.
+Ask for evidence: each conclusion must cite the file and the line that support it, and distinguish "proven" from "inferred".
+Review before sending: a text intended for the client is always reviewed by a human.
+9.3 Example requests for an L2 ticket
+Example 1: analyzing a ticket.
+ServiceNow ticket CS0000000 attached (PDF export) with the logs of both nodes
+and the execution report of the receiving process.
+
+What I want:
+1. Summarize the client's request in 3 lines.
+2. Find in the logs the process and the time at which the invoice failed.
+3. Give the cause, saying whether it is proven (file and line cited) or inferred.
+4. Classify: PRODUCT, CONFIGURATION, USAGE or UNDETERMINED.
+5. Propose the next action and what is missing to conclude.
+
+Rules: read-only. Do not post anything, do not modify anything. If a file is missing,
+say which one instead of assuming.
+
+Example 2: reply to the client.
+Based on the analysis above, draft the reply to the client:
+- in French, professional and simple tone, without technical jargon
+  (no process name, script name or version);
+- 10 lines at most: what happened, what was done, what the client must do;
+- end with the question to ask the client if information is missing.
+I will review and send it myself.
+
+Example 3: comparing two cases.
+Two invoices from the same supplier: one went through on 12/11, the other was
+rejected on 13/11 (reports attached). Compare the two processings step by step
+and say at which step they diverge and why. Do not conclude without citing
+the report line that shows it.
+
+10. Claude Code in VS Code or PyCharm
+Claude Code is used in a terminal, but also in the editor. The extension shows proposed changes as a before/after comparison and shares the open file and the selection with Claude.
+10.1 VS Code
+1.	Install VS Code if needed, then the Claude Code extension (publisher: Anthropic), either through Extensions > search "Claude Code" > Install, or in PowerShell:
+   winget install --id Microsoft.VisualStudioCode -e
+   code --install-extension anthropic.claude-code
+
+Extension page: https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code
+2.	Open the working folder (the clone of the repository): code C:\dev\genx-gdp-plugin-claude-b2b-support.
+3.	Open the Claude Code panel with its icon, or run claude in the integrated terminal.
+4.	Sign in with the organization account if asked.
+10.2 PyCharm (or another JetBrains editor)
+1.	PyCharm can be downloaded from https://www.jetbrains.com/pycharm/download/. Then Settings > Plugins > Marketplace > search "Claude Code" (publisher: Anthropic) > Install, and restart the editor. The plugin relies on Claude Code installed in § 3.2.
+2.	Open the project, then the integrated terminal, and run claude. The plugin then connects to the editor.
+3.	If the link is not made, type /ide in the Claude Code session.
+10.3 First steps
+Point to a file: type @ followed by the file name in the request.
+Review each change in the before/after comparison, then accept or reject it.
+Ask for a plan before coding: "propose a plan first, do not modify anything".
+Check that Claude read the right file: the one in the repository is not necessarily the one deployed on the environment.
+New task, new conversation (/clear): a context loaded with a previous task degrades the next one.
+10.4 Permission modes, plan mode and the CLAUDE.md file
+
+To learn: start by having it read ("explain this folder"), then ask for a small change in plan mode, then move on to complete tasks.
+The Generix repository already has its CLAUDE.md files (at the root and in aio\): do not modify them on your computer; a change is proposed by branch and pull request.
+10.5 Does Claude have access to the whole PC? Limiting access to directories
+The Claude app, in conversation, does not read the disk: it only sees the files you attach and the authorized connectors.
+Claude Code works in the folder where it is started and its subfolders. For a file elsewhere, its tools ask for permission. But a PowerShell command that you accept can go anywhere your Windows account can go. On Windows, there is no sandbox: the limit relies on the settings and on your review of the commands.
+To limit:
+1.	start claude from the working folder, never from C:\ or the user folder;
+2.	add another folder explicitly: claude --add-dir D:\exports, or /add-dir in the session;
+3.	block the rest in %USERPROFILE%\.claude\settings.json, with blockReadsOutsideWorkingDirectories and blockWritesOutsideWorkingDirectories set to true in permissions (Claude Code 2.1.314 or later: claude --version, claude update), plus deny rules on secrets;
+4.	to enforce it on all computers: settings managed by the administrator, C:\Program Files\ClaudeCode\managed-settings.json.
+For full isolation: WSL2 with /sandbox, a container or a virtual machine. Details, example settings file and verification: the document "Limiting Claude's access to one or more directories".
+Keyboard shortcuts vary by editor and version: see the extension documentation, IDE sections of https://code.claude.com/docs.
+11. Writing a good request; creating an agent or a skill
+11.1 The right words
+The "script" / "prompt" distinction is right in substance, but Claude uses other words, and "script" already has another meaning.
+
+What to remember:
+the definition of an agent or a skill is written once, carefully: mission, inputs, output, prohibitions;
+the request then relies on what is in place: "analyze this ticket" is enough, the skill brings the method;
+an agent definition is itself a set of instructions. The writing rules of § 11.2 therefore apply to both.
+11.2 Should you give the AI a role? (the IBM example)
+The idea is partly true.
+Giving a role is not bad in itself. Anthropic even recommends it in system instructions: "you are an e-invoicing integrator" steers the vocabulary and the level of detail.
+The risk is elsewhere: a role that is too narrow or too marked carries assumptions you did not intend. "You are an IBM developer" brings to mind tools, languages, habits and limits that are not yours. Claude will not apply an IBM internal policy, but its answers may lean towards what such a profile would do, and rule out valid options.
+The remedy is not to remove the role but to state explicitly what you expect, instead of relying on what the role implies.
+
+11.3 Writing a good request
+Be precise without needlessly closing doors: specify the goal, the context and the real constraints. Do not set the way of doing things when you do not know it.
+The five elements of a good request:
+1.	The goal: what you want to obtain, and why.
+2.	The context: client, environment, version, what has already been tried, attachments.
+3.	The constraints: what is forbidden (read-only, post nothing), what must not change.
+4.	The expected output: form, length, language, recipient.
+5.	The success criterion: how to know it is right ("the test invoice passes the check", "the cause is proven by a log line").
+The more precise and verifiable the information, the better the result. The limit: do not impose a method you are not sure of. If you have a hypothesis, present it as such ("I suspect the routing, check it").
+Other reflexes:
+ask Claude to ask its questions first when the request is vague;
+ask it to distinguish what is proven from what is inferred;
+one topic per request; break large tasks down.
+Mistakes to avoid:
+
+11.4 Having a long request rephrased
+Yes, it makes sense, on one condition: only for long or dictated requests.
+A voice dictation or a long unstructured message benefits from being rephrased: hesitations are removed, things are put back in order, the goal, constraints and expected output are brought out.
+A short and precise request does not need it. Rephrasing would waste time and could distort the intent.
+Always review the rephrasing before running it. That is where a nuance can get lost.
+A dedicated agent can do this work (example in § 11.6).
+11.5 Creating an agent
+What an agent is for: entrusting a recurring task to a specialized assistant that has its mission, its tools (and only those), its rules. It works in its own context and returns only its result. You gain:
+consistency: the same method every time;
+safety: a control agent has only read tools;
+clarity: the main context does not fill up with the files it went through.
+What you can expect from an agent: that it applies its mission methodically. What you should not expect: that it guesses what is not written, or that it knows facts it was not given.
+How to create it:
+1.	In Claude Code: /agents > create an agent, or write the file .claude/agents/<name>.md directly (in the project) or %USERPROFILE%\.claude\agents\<name>.md (for all your projects). Create the folder and open the file:
+   New-Item -ItemType Directory -Force .\.claude\agents | Out-Null
+   notepad .\.claude\agents\controle-nuit.md
+
+2.	The file starts with a header (name, description, tools, possibly model), followed by the instructions.
+3.	The description is decisive: it is what lets Claude know when to call the agent. Put in it the situations and words that should trigger it.
+4.	Limit tools to what is strictly necessary.
+5.	Test on a real case, fix the definition, start again.
+Template:
+---
+name: <name-in-lowercase>
+description: <when to use it: situations, trigger words, what it returns>
+tools: Read, Grep, Glob
+---
+
+## Mission
+<one sentence: what the agent does>
+
+## Inputs
+<what it receives; what to do if something is missing>
+
+## Method
+1. ...
+2. ...
+
+## Output
+<exact form of the result>
+
+## Prohibitions
+- ...
+
+11.6 Example 1: request rephrasing agent
+---
+name: reformulation-demande
+description: Use when the user pastes a voice dictation or a long, disorganized request
+  (more than about ten lines) and wants to clean it up before running it. Returns a structured
+  request to validate. Do not use for a short request that is already clear.
+tools: Read
+---
+
+## Mission
+Turn a raw request into a clear request, without changing its meaning.
+
+## Method
+1. Remove hesitations, repetitions and digressions.
+2. Identify the main goal. If there are several, number them.
+3. Sort the rest into: context, constraints, expected output, success criterion.
+4. Note what is ambiguous or missing and phrase it as questions.
+
+## Output
+- Rephrased request, in five sections: Goal, Context, Constraints, Expected output, Success criterion.
+- "Questions before execution": short list, or "none".
+- "What I removed": one line, so that the user can check that nothing important has disappeared.
+
+## Prohibitions
+- Adding a requirement the user did not express.
+- Running the request: the agent returns the rephrasing, the user validates and then runs it.
+
+11.7 Example 2: overnight check agent
+Goal: every morning, know what happened overnight on a list of environments, in order to handle a problem before the client complains.
+Prerequisites: the aio-mcp connector (§ 8) and a list of environments in a project file, for example environnements-nuit.txt (one environment identifier per line).
+---
+name: controle-nuit
+description: Use in the morning to find out what happened overnight on the environments
+  in the list environnements-nuit.txt: processes in error, processes that did not run,
+  blocked documents. Returns a verdict per environment. Read-only.
+tools: Read, mcp__aio-mcp__aio_whoami, mcp__aio-mcp__aio_list_environments, <aio-mcp read tools to complete>
+---
+
+## Mission
+Check, environment by environment, the period from 8 p.m. the previous day to 7 a.m. the same day,
+and report what requires action before the client asks for it.
+
+## Method
+1. Call aio_whoami, then aio_list_environments; check that each environment in the list is
+   accessible. An inaccessible environment is written "not checked", never "OK".
+2. For each environment: read the executions of the period, count those in error, spot the
+   scheduled processes that did not run, count the documents in error or blocked.
+3. Compare with the previous night when possible: a clear increase is a signal, even without errors.
+4. For each anomaly, cite the execution or the document that shows it.
+
+## Output
+A table: Environment | Verdict (OK, To watch, Action required, Not checked) | Finding | Evidence | Who must act.
+Then, at most 5 lines: the actions to take this morning, in order of priority.
+
+## Prohibitions
+- Relaunching, reactivating, fixing or deleting anything, even in pre-production.
+- Writing in ServiceNow or sending a message.
+- Concluding "OK" on an environment that has not been read.
+
+To complete tools, note with /mcp the names of the aio-mcp read tools available on your computer.
+11.8 Creating a skill
+What a skill is for: teaching Claude a specific know-how (a method, references, scripts) that it loads only when the topic comes up. Difference with an agent: the skill does not work separately, it gives Claude, in the current conversation, the right method and the right documents.
+Why create one: no longer re-explaining the same method in each conversation; giving the whole team the same way of doing things; keeping the context light, because only the useful skill is loaded.
+One precise mission per skill. A skill that does everything triggers badly and applies badly. Examples of good missions: "validate the addressing of a recipient", "write a release note", "explain an invoice status". A bad example: "help with GIS".
+How to create it:
+1.	Create the folder .claude/skills/<name>/ with a SKILL.md file:
+   New-Item -ItemType Directory -Force .\.claude\skills\<name>\references | Out-Null
+   notepad .\.claude\skills\<name>\SKILL.md
+
+2.	Header: name and description. As for the agent, the description says when to use the skill, with the words that should trigger it.
+3.	Body: the step-by-step method, the known pitfalls, the output format.
+4.	Long documents go in a references/ subfolder, and scripts in scripts/. The SKILL.md says when to open them.
+5.	Test with requests that should trigger the skill, and others that should not trigger it.
+Template:
+---
+name: <name>
+description: <what the skill does and when to use it; trigger words>
+---
+
+# <Title>
+
+## When to use it
+...
+
+## Method
+1. ...
+
+## Known pitfalls
+- ...
+
+## Output
+...
+
+Full example, file .claude/skills/note-de-passage/SKILL.md:
+---
+name: note-de-passage
+description: Writes the N2-to-N3 handover note for an AIO / GIS ticket. Use when someone says
+  "handover note", "pass to N3", "escalate". Do not use for a reply to the client.
+---
+
+# N2-to-N3 handover note
+
+## When to use it
+An N2 ticket must be passed to N3 / R&D and what is known must be transmitted, without losing anything.
+
+## Inputs
+Ticket number, symptom, environment and version, checks already done, attachments (logs, reports).
+If one is missing, ask for it instead of assuming it.
+
+## Method
+1. Re-read the ticket thread and the attachments.
+2. Separate what is observed (with the attachment that shows it) from what is inferred.
+3. Phrase a precise request to N3: a question they can answer.
+
+## Output
+Context / Finding / Already checked / Hypothesis (flagged as such) / Precise request to N3.
+
+## Prohibitions
+- Modifying the ticket, changing its priority, contacting the client.
+
+This skill is an illustration: the aio-support skill of the plugin can already produce a handover note. A team skill is created for a need that the plugins do not yet cover.
+For the team, a skill useful to everyone is proposed in the Generix repository by branch and pull request: it will then be distributed by the plugin to all computers.
+Item | Why | Check
+@generixgroup.com email account | sign-in to the Claude organization and to GitHub | —
+Git for Windows | Claude Code uses it on Windows; it installs the Git credential manager (Git Credential Manager) | git --version
+Python 3.8 or later, a real interpreter | the guardrails and scripts of the plugins are written in Python | python -c "print(12345)" must display 12345
+Node.js LTS | only to run the MCP servers locally | node --version
+GitHub CLI (gh) | optional, the simplest way to authenticate to GitHub | gh --version
+ | From GitHub (recommended) | Locally (zip archive)
+Principle | Claude Code fetches the catalogue from the repository | Claude Code reads a folder on the disk
+Prerequisites | access to the repository and § 4.4 done | a copy of the repository (clone or unzipped main zip)
+Token | none to create if gh is configured | none
+Updates | claude plugin marketplace update; automatic if enabled | by hand: get a new copy
+Suitable for | N2, N3 / R&D (work by branch and PR) | troubleshooting, computer without GitHub access, trial
+Role | Plugins to install | What the role does
+Base (everyone) | aio-core (automatic) | search in the knowledge base, e-invoicing references FR / Peppol / BE / DE / PL / SK / NO, AIO bug memory, RTE writing, environment scan, routing; gis-guard guardrail
+L2 RUN / BO (N2) | aio-support + aio-rd | application diagnostics (BPM task, RTE, logs, parameters), classification PRODUCT / CONFIGURATION / USAGE, client configuration and testing in pre-production, reading the AIO code
+N3 / R&D (L3, PS) | aio-rd (it brings aio-support) | root cause in the AIO code, read-only; fixes to standards in corrections/, testing in pre-production
+Management | aio-pilotage (with aio-support, aio-rd) | assignment and workload, lessons learned, backlog triage, team activity
+Name (do not rename) | System | Use | Access to request
+aio-mcp | AIO / GIS platforms | reading environments; writing in pre-production only | Romain ALVADO, environment by environment
+snow-mcp-prod | ServiceNow | reading tickets | connector ServiceNow credentials and Entra ID values, to request from the team
+snow-mcp-prod-write | ServiceNow | controlled writing (notes, resolution) | same
+jira-onprem | Jira (optional) | searching and reading Jira tickets | personal Jira token (JIRA_PAT), installation described in common/tools/jira-onprem-mcp/README.md
+Variable | Content
+AIO_MCP_DIR | folder of the built aio-mcp server (repository generix-group/genx-gdp-app-aio-mcp)
+SNOW_MCP_DIR | folder of the built snow-mcp server
+SNOW_CREDENTIALS_DIR | folder outside the repository for the credential files (prod.read.env, prod.write.env)
+SNOW_AUTH_MODE, SNOW_ENTRA_TENANT_ID, SNOW_ENTRA_CLIENT_ID | Entra ID authentication, values provided by the team
+Need | Tool
+Read and analyze a ticket, draft a reply, summarize attached logs, think about a cause | Claude app
+Work in files: RTE, .bar, scripts, clone of the repository; use the plugins and the guardrail | Claude Code
+Action | Effect
+Shift+Tab in the session | cycles through the modes: ask before each change, accept file changes, plan mode
+plan mode | Claude reads and proposes a plan without changing anything; you validate, then it executes. To be preferred for anything that changes something
+CLAUDE.md file at the root of the working folder | permanent project instructions (conventions, security reminders), read at the start of each session; /init proposes a first draft
+/memory | open and edit the loaded CLAUDE.md files
+What you mean | The right term | Where it lives
+A one-off request: "analyze this ticket" | a request (a prompt) | in the conversation
+A specialized assistant, defined once with its mission, its tools and its rules | an agent (subagent) | .claude/agents/<name>.md
+Reusable know-how: method, references, scripts, triggered by a topic | a skill | .claude/skills/<name>/SKILL.md
+A standard request launched with a word | a command | /nom, in a plugin or .claude/commands/
+The tone and form of the answers | an output style | Claude Code setting
+Executed code (Python, PowerShell) | a script | called by a skill or an agent
+Less good | Better
+"You are an IBM expert, fix this script." | "Fix this RTE script. It transforms a SAP IDOC into xCBL. The engine is GIS 6.2. Keep the current structure, change only the calculation on line 78. Explain the cause before the fix."
+"You are the best support in the world, reply to the client." | "Reply to the client in 10 lines, without jargon, saying what happened, what was done and what they must do."
+To avoid | Why
+"Do your best", without a goal | Claude chooses for itself what matters, and it is not necessarily what you wanted
+Several requests in a single message, without order or priority | some are half-handled or forgotten
+A fictitious role instead of the real context | see § 11.2
+Imposing the conclusion ("show that it's the mapping") | Claude tries to confirm it instead of looking for the cause
+Pasting sensitive data without need (passwords, tokens, personal data) | it adds nothing to the analysis and leaves its framework
+Accepting an answer without asking for its sources | a plausible explanation is not a proven explanation

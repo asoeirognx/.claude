@@ -1,0 +1,94 @@
+# XCBL (xCBL 4.0) structure as used for French e-invoicing at Generix / ACOME
+
+Built from: the 11 ACOME example outputs, 6 "H…" examples from another environment (all in
+`~/GNX/documentation/xcbl_examples/`), the ACOME `.rte`, the XSDs recovered from the `.bar`
+(`exports/xcbl/xcbl/v4_0/…`, 74 files) and `mapping_xml_structures.md`. Companion files:
+`BT_TO_XCBL_INDEX.md` (BT/EXT-FR-FE → XCBL path, 470 rows) and `XCBL_PATH_INVENTORY.tsv`
+(309 distinct element paths × presence count in ACOME-INV / OTHER-H / ACOME-OUT example sets).
+
+## 1. Envelope
+```xml
+<Invoice xmlns="rrn:org.xcbl:schemas/xcbl/v4_0/financial/v1_0/financial.xsd"
+         xmlns:core="rrn:org.xcbl:schemas/xcbl/v4_0/core/core.xsd">
+  <InvoiceHeader> … </InvoiceHeader>
+  <InvoiceDetail><ListOfInvoiceItemDetail><InvoiceItemDetail>… per line …</InvoiceItemDetail></ListOfInvoiceItemDetail></InvoiceDetail>
+  <InvoiceSummary><InvoiceTotals>…</InvoiceTotals><ListOfTaxSummary>…</ListOfTaxSummary></InvoiceSummary>
+</Invoice>
+```
+- **Namespace rule**: elements declared in `financial.xsd` are unprefixed; elements of `core.xsd` carry `core:`.
+  Which side an element belongs to matters for `nodeout` group names (`gGCountryOfOrigin` is unprefixed, its child
+  `core:CountryCoded` is prefixed — a real bug fixed for BT-159). When in doubt look up the type in
+  `exports/xcbl/xcbl/v4_0/financial/v1_0/*.xsd`.
+- Order of children must follow the XSD sequence.
+
+## 2. The "Coded / CodedOther" pattern (everywhere)
+XCBL code lists are closed enums with an escape hatch: set `XxxCoded = Other` and put the real value
+(EN16931/UNTDID/ISO) in `XxxCodedOther`. Examples in the ACOME output:
+`UOMCoded=Other` + `UOMCodedOther=MTR`; `TaxTypeCoded=Other` + `TaxTypeCodedOther=S` (VAT category);
+`TextTypeCoded=Other` + `TextTypeCodedOther=AAA`; `PaymentTermCoded=Other` + `PaymentTermCodedOther=GeneralTerms`;
+`AgencyCoded=Other` + `AgencyCodedOther=…`; `ServiceCoded=Other` + `ServiceCodedOther=FC|ADR…` (UNTDID 7161).
+VAT percent is carried twice: `core:Tax/core:TaxPercent` (line) and `core:TaxCategoryCodedOther=<rate>` (summary).
+
+## 3. Sections and what ACOME writes (from the mapping + examples)
+**InvoiceHeader**: `InvoiceNumber`(BT-1), `InvoiceIssueDate`(BT-2, `YYYY-MM-DDT00:00:00` in current rte; some older
+examples show `YYYYMMDD` in other date fields), `TaxPointDate`(BT-7), `InvoiceReferences` (PurchaseOrderReference:
+BuyerOrderNumber BT-13 / SellerOrderNumber BT-14; ListOfRelatedInvoiceRef BT-25/26 for credit notes and B4;
+ASNNumber BT-16; ContractReference BT-12; CostAllocation BT-19), `InvoiceType/InvoiceTypeCoded` (BT-3, codes
+380/381/386/262 — see mapping), `InvoiceCurrency` (BT-5), `TaxAccountingCurrency` (BT-6, only when ≠ BT-5),
+`InvoiceDates` (InvoiceDueDate BT-9, ActualDeliveryDate BT-72, InvoicingPeriod BT-73/74 **only for type 262**,
+ListOfOtherInvoiceDates with qualifiers `DocumentReceivedDateTime` and `PreparationDateTimeOfDocument`),
+`InvoiceParty` (BuyerParty, SellerParty, BillToParty, ShipToParty, `ListOfPartyCoded`), `InvoicePaymentInstructions`
+(PaymentTerms, PaymentMethod/FITransfer/ToFITransfer/AccountDetail: AccountID=BIC, IBAN, AccountName1),
+`InvoiceAllowancesOrCharges` (BG-20/21 document allowances/charges), `CountrySpecificRequirements`
+(BT-23/BT-24 — see §4), `ListOfStructuredNote` (BT-21/22 notes, TextTypeCodedOther = UNTDID 4451 code),
+`ListOfNameValueSet` (FreeText01..03 placeholders).
+**InvoiceDetail / InvoiceItemDetail** (per line, BG-25): `InvoiceBaseItemDetail` (LineItemNum/BuyerLineItemNum BT-126,
+ItemIdentifiers: BuyerPartNumber BT-156, SellerPartNumber BT-155, StandardPartNumber BT-157 (+qualifier),
+OtherItemIdentifiers BT-154, ItemDescription BT-153, Category BT-158; InvoicedQuantity BT-129/130;
+CountryOfOrigin BT-159; LineItemReferences EXT-FR-FE-13x/14x), `LineItemDates/InvoicingPeriod` BT-134/135,
+`DeliveryDetail/core:TermsOfDelivery` (Incoterms EXT-FR-FE-185/186, repeated on every line),
+`InvoicePricingDetail` (ListOfPrice/Price: PricingType `CalculationNet`, UnitPrice BT-146, PriceBasisQuantity BT-149/150;
+Tax BT-151/152; LineItemTotal BT-131; ItemAllowancesOrCharges BT-141/144/145).
+**InvoiceSummary**: `InvoiceTotals` (InvoiceSubTotal BT-106, ChargeTotal BT-108, TaxableValue BT-109,
+TotalTaxAmount BT-110, TaxableValueInTaxAccountingCurrency BT-111, InvoiceTotal BT-112, PrepaidAmount BT-113,
+TotalAmountPayable BT-115), `ListOfTaxSummary/core:TaxSummary` (BT-116..121 — the ACOME mapping emits **one**
+TaxSummary group only).
+
+## 4. ACOME-specific conventions (observed)
+- `CountrySpecificRequirements/OtherCountryRequirements/CountryRequirement` is repeated: one for the **profile**
+  string (`RequirementDetails` = `urn:cen.eu:en16931:2017#conformant#urn.cpro.gouv.fr:1p0:extended-ctc-fr` in the
+  current rte; BT-24) and one for the **business type** in `RequirementReference/core:RefNum` ∈ {`B1`,`B4`,`S1`,`S4`}
+  (BT-23). Business type logic in the rte: ORGID `ZF2` → S4 if all lines are PSTYV `ZACS` else B4; other invoices →
+  S1 if every line is `ZTAD|ZNDS|ZNCS` else B1. "B*" = goods, "S*" = services; B1/B4 enable charge handling.
+- Document-level charge (BG-20/21) = `InvoiceAllowancesOrCharges/core:AllowOrCharge` with `IndicatorCoded=Charge`,
+  `AllowanceOrChargeDescription/ListOfDescription` (BT-104 text), `ServiceCoded=Other`+`ServiceCodedOther` (BT-105 e.g.
+  `FC`), `TypeOfAllowanceOrCharge/MonetaryValue/MonetaryAmount` (BT-99), `BasisMonetaryRange/MonetaryLimit/MonetaryLimitValue`
+  (BT-100), and a `core:Tax` block with `TaxFunctionQualifierCoded=Tax`, `TaxTypeCoded=ValueAddedTax`,
+  `TaxCategoryCoded=Other`, `TaxCategoryCodedOther=<S|E|G|K|Z>`, `TaxPercent` — those literal values are what the
+  step-2 UBL/CII mappings look for.
+- IDoc lines that are **not real products** are suppressed from `InvoiceItemDetail` and turned into charges
+  (COUPE, TRANSPORT, HAYON on B-type invoices) or into `PrepaidAmount` ("Imputation d'acompte").
+- Amounts: SAP's trailing-minus values are normalised; negative net price is moved to the quantity
+  (BR-FR-DEC-03_BT-146 requires a strictly positive price).
+- BT-3 mapping from E1EDK14 QUALF 015 (ORGID): ZF/ZND/ZFC/ZRKD/ZF2→380, ZNC/ZRKC→381, ZFAZ→386, ZAC/ZNCK→262.
+  VAT category from MWSKZ: A3/A6/A8→S, A0/A1→E, E0→G, E1→K, E5/G1/R5/R4→Z.
+- Unit codes: BTE→XBX, CT→XCT, PK→XPK, PF→XPF, PCE→XPP, BG→XBG, else unchanged.
+
+## 5. Example sets and their reliability
+| set | where | content |
+|---|---|---|
+| ACOME INV (11) | `xcbl_examples/INV_562123513_490281243_…_001…037.xml` = `output_example/` (byte-identical) | ACOME → customer 490281243 (OMEXOM), invoice 0090929981 family, produced **2026-04-20/21** |
+| Other H (6) | `xcbl_examples/H*-output.xml` | a Belgian/other-env flow (Center Parcs, Peppol BillingType) — different party/identifier style; no ACOME specifics |
+- **Caution**: the ACOME examples predate the current `.rte` (its header says created 2026-04-29, v1.7.0). They show an
+  earlier mapping state (e.g. `TaxPointDate 20240722`, BT-3 already 381). Don't treat them as the expected output of
+  the *current* code; use them for **structure**. The authoritative expected values are the spreadsheet corrections.
+- **Known artefact**: `…_013.xml` contains stray `<core:InvoiceItemDetail>LINE$n</core:InvoiceItemDetail>` siblings
+  before each `<InvoiceItemDetail>` — the group-marker value of `nodeout SInvoiceItemDetail …` leaking into the
+  output (`eEInvoiceItemDetail := build("LINE$", nIndex)`). The other 10 examples don't show it. Worth checking in
+  future outputs.
+
+## 6. How to find where a BT goes
+1. `grep -n "^| BT-xxx " BT_TO_XCBL_INDEX.md` → XCBL path, code list, rule.
+2. `grep -n "BT-xxx" <mapping>.rte` → the `nodein` that captures it and the `nodeout` that writes it (the code carries
+   `!BT-…` and `!XPATH = …` comments right above each block).
+3. UBL/CII equivalents are in the *source* `mapping_xml_structures.md` (columns UBL, CII).

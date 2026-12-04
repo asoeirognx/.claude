@@ -1,0 +1,1 @@
+{"agentType":"general-purpose","isBuiltIn":true,"description":"Summarize GIS docs","toolUseId":"toolu_01TM6GJKY84T3RjcKunkh2Tz","spawnDepth":1,"requestShape":"background","requestNonInteractive":true,"model":"sonnet","pickedEffortModel":"claude-sonnet-5-5","finished":true}

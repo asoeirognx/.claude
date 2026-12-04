@@ -1,0 +1,66 @@
+# ACOME_SENDING_IDOC_TO_XCBL.rte — anatomy (version 1.7.0 header, `PROG_VER` still "1.6.9")
+
+Read in full: lines 1-1397 and 2146-2976; the party blocks 1397-2143 and the line detail 2486-2880 were read
+selectively (BT markers). Line numbers are for the file **as found at study time** — they shift after edits, so
+re-`grep` before relying on them. Language background: `~/GNX/documentation/notes/GENERIX_RTE_NOTES.md`.
+
+## 1. Shape
+| lines | part |
+|---|---|
+| 1-62 | change log (in French/English, authors MME = Generix, LGU = IPÉ), `#define PROG_*`, `schema` in/out, `#include` of the 2 `.inc` |
+| 64-73 | `begin`: `bfBEGIN()`, constant note table `taTDLINE[1..5]` (PMT, PMD, AAB, ACB, SUR legal texts, format `CODE$text`), counters init |
+| 76-688 | ~110 `nodein` blocks: **read** the IDoc into global arrays (nothing is written here) |
+| 694-765 | `end`: `bfBuildHeader()`, loop lines → `bfBuildDetail(n)`, residual-amount fix, `bfBuildFooter()`, `print(MESSAGE_OUT)`, set `pDOF.INPUT.NAME`/`OUTPUT.NAME` |
+| 769-2143 | `bfBuildHeader`: BG-20 charges first, then dates/refs/type/notes, then parties (BuyerParty, SellerParty, BillTo, ShipTo, PartyCoded…) and payment |
+| 2146-2379 | `bfBuildFooter`: totals BT-106…115, TaxSummary BT-116…121 |
+| 2381-2887 | `bfBuildDetail(nIndex)`: one InvoiceItemDetail per kept line |
+| 2898-2976 | helpers: `tfUnitMeasure`, `tfTaxTypeCodedOther`, `tfIsAllowanceCharge`, `tfNormalizeSapAmount` |
+
+Design: **read everything first, write everything in `end`.** Output order = the order the build functions call
+`nodeout`, which must respect the XCBL XSD sequence.
+
+## 2. Buffers and key conventions (grep these when adding a field)
+- `taHEADER["INVOICE$<FIELD>"]`  header values of E1EDK01 (CURCY, WKURS, HWAER, FKTYP, KUNDEUINR, EIGENUINR, BELNR)
+- `taHEADER["INVOICE$<QUALF>$<FIELD>"]` for qualified segments: E1EDK02 (QUALF$BELNR, and QUALF$DATUM/START_DATE/END_DATE),
+  E1EDK03 (`INVOICE$<IDDAT>$K03$DATUM`), E1EDK14 (`INVOICE$<QUALF>$ORGID`), E1EDK18 (`ZTERM_TXT`)
+- `taHEADER["PARTY$<PARVW>$<FIELD>"]` E1EDKA1 partner roles (AG, RE, RG, RS, …) + E1EDPA1 line-level partners
+- `taHEADER["INVOICE$K05$KSCHL|BETRG"]` header price condition (ZTRA freight); `INVOICE$P04$TXDAT` tax date; `INVOICE$<n>$TDLINE` header texts
+- `taHEADER["PAYMENT$BIBAN|BNAME|BRNUM"]` bank (E1EDK28)
+- `taDETAIL["LINE$<n>$<FIELD>"]` E1EDP01 + children (POSEX, PSTYV, MENGE, MENEE, MWSKZ, MSATZ, MWSBT, KRATE, UPRBS, KOBAS, MEAUN, HERKL, STAWN…)
+- `taDETAIL["LINE$<n>$<QUALF>$<FIELD>"]` qualified line segments (E1EDP02 ZEILE/BELNR/DATUM, E1EDP03 DATUM, E1EDP19 KTEXT/IDTNR, E1EDP26 BETRG)
+- `taDETAIL["LINE$<n>$<KSCHL|ALCKZ>$BETRG"]` price-condition amounts keyed by condition type; `…$KOTXT$E1EDP05|Z1EDP05`; `…$PRIXTOTAL$Z1EDP05$BETRG`; `…$ECOTAX_NOTE`; `…$<k>$TDLINE` line texts
+- `taFOOTER["FOOTER$<SUMID>$SUMME|WAERQ"]` E1EDS01 totals: **005 = VAT total (BT-110), 010 = net total, 011 = gross total (BT-112)**
+- `taWriteInvoiceLine[n]` "true"/"false": line suppressed when it is a deposit imputation, COUPE/TRANSPORT/HAYON charge
+- Globals worth knowing: `tBusinessType` (B1/B4/S1/S4), `tTypeCode` (BT-3), `nLine`, `nSumLineNet`, `nTotalMonetaryAmount` (BT-108 base),
+  `nSumPrepaidAmount`, `tFooterMwskz/Msatz/Mwsbt` (E1EDK04), `tZexo*` (VAT exemption text), `tIncotermCode/Text`.
+
+## 3. Qualifier meanings used by the code (read off the rte; confirm in the corrections before relying)
+- E1EDK02 QUALF 001 → BT-13 buyer order, 002 → BT-14 seller order, 012 → BT-16 delivery note/ASN, 017 → BT-25 related invoice, 009 → billing period (BT-73/74)
+- E1EDK03 IDDAT 012 → delivery date (BT-72 / ASN date), 026 → issue date (BT-2), 028 → due date (BT-9), 048 → related invoice date (BT-26)
+- E1EDK14 QUALF 015 ORGID → invoice type (BT-3 via switch); QUALF 008 ORGID appears in the correction screenshots (division/org)
+- E1EDK17 QUALF 001 → Incoterms (LKOND code, LKTEXT text)
+- E1EDP19 QUALF 002 (IDTNR/KTEXT) = material/description on the line, 003 = standard id (BT-157)
+- E1EDP26 QUALF 003 = line net amount (BT-131 source), 011 = generic per-line rebate (ignore for deposit amount)
+- E1EDP05 / Z1EDP05 = pricing conditions; `KOTXT = "Prix total"` marks the total-price condition used for BT-131 fallback
+
+## 4. Business rules already implemented (so you don't redo them)
+BT-1/2/3/5/6/7/9, BT-12/13/14/16/19/25/26 (type-dependent), BT-21/22 note table, BT-23/24 profile+business type,
+BG-20/21 document charges (COUPE, TRANSPORT, HAYON lines; ZTRA freight at header, B1/B4 only), BT-99/100/104/105 for those,
+BT-106…121 (BT-106 = sum of written lines, BT-109/116 = lines + charges, BT-113 prepaid from "Imputation d'acompte"),
+BT-120/121 exemption (G/K/Z fixed wording or ZEXO text; E parsed `code/reason`), BT-126…159 line fields,
+BT-127 notes (TDLINE joined with `/`, plus the eco-participation ZREP note), BT-129 sign flip for negative price,
+BT-146/149/150 price & basis, EXT-FR-FE-135…145 line references, EXT-FR-FE-185/186 Incoterms.
+A **residual check** in `end` forces `LineItemTotal`/`UnitPriceValue` on the last zero-price line when the sum of
+lines + charges differs from SAP's own net total by > 0.01.
+
+## 5. Things to watch (observed)
+- Change-log points 27-30 (BT-159 HERKL, Incoterms, VAT "E", BT-108/ZTRA) **do not use the spreadsheet numbering** of the
+  corrections file (`Points à corriger.xlsx` ID 27-29 are different items, and Hypercare IDs 21-28 repeat the main series).
+  "Point 25 - eco-participation" is already referenced in the code — **check the corrections text before assuming
+  a point is still open**.
+- Header says 1.7.0, `PROG_VER` says "1.6.9", `PROG_DATE` 2026-08-28: bump them together when editing (and add a
+  change-log line — the team's convention is date, initials, version, one-line reason).
+- Duplicate `nodein` blocks on the same path are intentional (they store the same value under different keys).
+- `nIndex` is reused as a global by `end` and `bfBuildHeader`.
+- Log lines (`log(...)`) go to the task report (`stderr=Logs`, level Error in the BPMN) — useful when you run it, but noisy.
+- Downstream mappings read the XCBL by exact names/values (see `~/GNX/documentation/notes/GENERIX_FLOWS.md` §3).

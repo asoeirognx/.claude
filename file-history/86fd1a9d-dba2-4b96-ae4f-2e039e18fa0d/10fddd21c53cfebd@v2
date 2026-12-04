@@ -1,0 +1,86 @@
+# GIS / French e-invoicing platform — notes
+
+**Provenance.** Sources: `GIS-ConfigurationGuide-E-invoicing_Portal-France-en.pdf` (132 p., dated 24/07/2026, product 6.2),
+`gis_guid.pdf`, `GIS_config/` (Postman collection + env template, `roles.xlsx`, `roles_standard.xslx`).
+These notes come from a **delegated reader (a subagent)**; I did not re-read the 300 KB of text. What I *did* verify
+myself: (1) `gis_guid.pdf` is **not** a general GIS guide — it is the *Generix Invoice Services RTE Reference Guide,
+09/12/2022* (186 p., an older RTE manual); (2) the config guide is dated 24/07/2026; (3) the config guide states custom
+inbound formats (D96A, D93A, D01B, **IDOC**, JSON, CSV) are mapped by Professional Services with the RTE naming
+convention `CUSTOM_INV_[Format]_TO_XCBL` (examples D96A, JSON). Everything else = *reader's report, treat as unverified*;
+`[UNSURE]` = the reader's own inference. Re-check against the PDF before relying on a detail.
+
+## 1. Platform
+- GIS = *Generix Invoice Services*, tax-compliant invoice platform (R&D name AIO "All-In-One": API paths `/aio/api/gis/…`).
+  Back-office (BO) for consultants; front-office (FO) portal made of pages/**portlets** (Invoice Cockpit, Files, Shadow…).
+- Document = properties + 1..n document files (file belongs to exactly one document). Storage triple: SQL (reference),
+  MongoDB (index, "standard collections"), file system. File properties: `actionName`, `comment`, `creationDate`, `type`, `uri`.
+- Business process (BP) = ordered business tasks (BT); each BT processes the whole execution context, persistence at end of
+  BP; failed docs go to the dead queue (Portlet_DeadPool). Triggers: Self Relaunchable (5 min), Rest (`api_pdp_integration`),
+  Portlet Event (`FileUpload`), Message Broker (API flow.create, GCN, CHORUS…).
+- BQL examples: `reference = ${pReference} AND files.uri ~ ${pFileName} AND type='ORDERS'`;
+  `status=NONE,REFERENTIAL_ERROR` (comma = IN); `readableRequired!=('FALSE',EMPTY)`;
+  `invoiceProcessDateTime < startOfDay() … ORDER BY … LIMIT 100`; doc-file filters `{"FILE_COMMENT":"UBL"}`.
+- **XCBL is the Generix pivot format.** Everything inbound is translated to XCBL, indexed, shown in the FO (readable from XSLT
+  `xcblhtml_print`); outbound formats are generated from XCBL.
+
+## 2. Document model (`pDOC.*`)
+- `stage` = legal lifecycle: UNDEFINED, REJECTED(213), INVALID(501, 6.2), CORRECT, UPLOADED(200), SENT(201), PAYMENT_RECEIVED(212),
+  COMPLETED(209); buyer side RECEIVED(202) AVAILABLE(203) OPENED(204) APPROVED(205) … REFUSED(210) PAYMENT_SENT(211).
+- `status` = business status: NONE (unread), OK, REJECTED, INVALID, SHIPPED, SENT, NOT_SENT, TO_SEND_CUSTOM, REFERENTIAL_ERROR, …
+- Set by INVOICE_INTEGRATION: `processingWay` (RECEIVING|SENDING), `nature` (B2B, B2G, B2C, B2BINT…), `translator` (CII,
+  FACTUR-X, UBL_INVOICE, UBL_CREDITNOTE…), `acquisition`, `profile`, `countryRules1/2`, `readableRequired`, `immatpdp`
+  (9998 = buyer has no approved platform), `purpose` (TRAD / NO_TRAD / NO_TRAD_CII), `rossumId=SAS` (SAS test mode).
+- Properties assignable from the RTE Interpreter "Document Props" JSON: from, issueDate, linCount, number, purpose, reference,
+  stage, status, subtype, to, transport, type. Every new invoice enters as stage=UNDEFINED, status=NONE.
+
+## 3. Where our mapping sits in the standard chain
+- **INVOICE_INTEGRATION (v3.28)** is the entry process: Input → Doc set → SBDH handling → *properties analysis* →
+  **"Translation to XCBL (rte dynamic)"** (script picked by transport/translator; must set/enrich `from`, `to`, `number`,
+  `thirdParty`, `stage`, `purpose`, `profile`, `countryRules1/2`; invalid XCBL ⇒ stage REJECTED) → partner check → XCBL indexation →
+  nature/duplicate/archive-expiry/use-case tasks. Standard translators: `PDP_INV_CII_TO_XCBL`, `PDP_INV_UBL_INVOICE_TO_XCBL`,
+  `PDP_INV_UBL_CREDITNOTE_TO_XCBL`, `PDP_INV_D96A_GS1_TO_XCBL`, `PEPPOL_INV_*`, `KSEF_INV_FA3_TO_XCBL`, `CUSTOM_INV_D96A_TO_XCBL`,
+  `CUSTOM_INV_JSON_TO_XCBL`.
+- **ACOME's setup is custom** (own BPMN `ACOME_SENDING_IDOC_TO_XCBL`, see `GENERIX_FLOWS.md`): its output is dropped in
+  `INVOICE_INTEGRATION/B2B/sending`, i.e. it feeds the standard INVOICE_INTEGRATION chain as an already-XCBL file. The naming
+  convention a PS custom mapping would normally follow is `CUSTOM_INV_IDOC_TO_XCBL.rte` *[UNSURE — ACOME uses its own name]*.
+- Downstream (sending B2B, France): `FR_SENDING_B2B_CONTROL` (v1.34, library name `PDP_SENDING_B2B_CONTROL_FR`) converts XCBL to
+  Flux 2 (CII / UBL / Factur-X) with `PDP_INV_XCBL_TO_CII|FACTUR-X|UBL_INVOICE|UBL_CREDITNOTE`, schematron checks (BR-FR-Flux2),
+  100 MB limit, directory query; then `PDP_SENDING_B2B_SEND_FR` generates Flux 1 and sets stage SENT. B2G goes through
+  `FR_SENDING_B2G*` + Chorus Pro.
+- **Pitfall from the reader**: B2G step `INV_CLEAN_GIC_CHORUS` removes *empty* `ItemAllowancesOrCharges` blocks ⇒ never emit empty
+  allowance/charge blocks from a mapping (also matches the "silently dropped" comments in the ACOME rte).
+- France reform vocabulary: PA/PDP approved platform; PPF public portal; CDAR/CDV lifecycle message; Flux 1 (light XML to PPF),
+  Flux 2 (UBL/CII/Factur-X), Flux 3 (EDI D96A variants), Flux 8/9/10 (e-reporting). Invoice duplicate key (FR) = number + year +
+  issuer + processingWay (`ERR_G1.42_DUPLICATE`). Archive expiry = invoice date + 10 y. `pFROM/pTO` resolved from address line
+  (BT-34/49), then SIREN (BT-30/47), then VAT (BT-31/48); none valid ⇒ REJECTED.
+- BT-21/BT-22 notes drive nature: `BT-21=BAR` with BT-22 ∈ {B2B,B2BINT,B2C,OUTOFSCOPE,ARCHIVEONLY}, `BT-21=ADN` & `BT-22=B2G`;
+  SAS test mode uses `BT-21=ACF` + note `SAS` (UBL `<cbc:Note>#ACF#SAS</cbc:Note>`). — *relevant: ACOME writes BT-21/22 from its
+  note table (`PMT/PMD/AAB/ACB/SUR` codes) into `StructuredNote/TextTypeCodedOther`.*
+
+## 4. RTE in GIS (confirms/extends `GENERIX_RTE_NOTES.md`)
+- RTE Studio: BO → Repository → RTE; File → New/Import/Save/Backup (`name.rte.<yyyyMMddHHmmss>`)/**Deploy** (needed before a BT can run it).
+  UTF-8 only. `sHOME` = `$RTE_HOME/CUSTOMERS/<trigram>/`, `sEDIHOME` = `$RTE_HOME/public/`.
+- RTE Interpreter BT options: timeout 600 s, `-c/--charset`, `-I/--include`, `--loglevel`, `-p`, `-v`; output modes Single/Multiple
+  Document, Substitution, Report, Log file; `log()` → error output (report), redirected prints create plain files not document files.
+- A warning continues the BP; fatal error / `throw()` / `exit(n≠0)` / timeout stops it and sends documents to the dead queue.
+- GIS-specific functions: `addTimeLine(pDOC.UUID,"…")`, `searchPartnerAIO(...)`, `db.<coll>.find/aggregate/count`, `sql*`, `http()`,
+  `loadjson`, base64/zip. RTE/Java does **not** support: `next`, inline C, coprocesses, regex in line blocks, passthru, DTD (XSD only),
+  decimal separators other than ".".
+- Read-only `pDOC.*`/`pDOF.*` parameters; assigning `pDOF.INPUT.NAME` / `pDOF.OUTPUT.NAME` renames files (used by the ACOME rte).
+
+## 5. Postman collection "GIS Environment Services" (v1.0.0)
+Back-office API for **exporting/importing a whole environment configuration** (portal, roles, templates, RTE studio, invoice forms,
+documents, BP projects/triggers) asynchronously (`POST …/environments/{env}/config/exports` → 202 processId; status GET; `imports`
+with `{"exportId": …}`) and creating an environment (`POST /environments/{env}`). Bearer token of a BO technical user valid 5 min
+(Keycloak client_credentials). **The env template contains what looks like a real secret — never copy it.**
+
+## 6. Roles
+Portal roles suggested: ADMIN, ACC_SUPPLIER, ACC_CLIENT, ACC_ALL; `roles_standard.xslx` (misspelled extension, really xlsx) lists ACC_SUPPLIER,
+API_FULL, DEVELOPER, ACC_ALL, GENERIX_ADMIN, ADMIN, ACC_CLIENT with per-resource `rightsLevel` integers. **A mapping developer needs
+DEVELOPER (or GENERIX_ADMIN)** — only they hold RTE / Library / Template / Integration / Repository / process-deployment resources.
+rightsLevel is a bit mask *[UNSURE decoding: Read=1, Update=2, Create=4, Delete=8, Execute=16, Special=32]*.
+
+## 7. Open points
+- Appendix A of `gis_guid.pdf`/RTE guides (EDIFACT message description files) not read; irrelevant to XML mappings.
+- Exported names differ from guide text in places (e.g. `FR_SENDING_B2B_CONTROL` vs `PDP_SENDING_B2B_CONTROL_FR`) — check the actual environment.
+- Features tagged 6.1/6.2 may be missing on older environments. Mention the engine version (GIS 6.2) when stating a problem.

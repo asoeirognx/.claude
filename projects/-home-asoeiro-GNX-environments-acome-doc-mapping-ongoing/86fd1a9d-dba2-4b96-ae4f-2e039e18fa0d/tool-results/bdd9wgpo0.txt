@@ -1,0 +1,382 @@
+7913 rte__RTE_latest.pdf.txt
+means whatsoever (electronic, mechanic, photocopy, recording or other) without the explicit and written authorization of Generix
+Group or one of its subsidiaries.
+Trademarks
+The names of companies and products mentioned in this document are brand names that may or may not have been registered
+by their respective holder.
+Any reproduction of this document is forbidden without the explicit authorization of the author
+=====PAGE 3=====
+Table of Contents
+1. Revision History ................................................................................................................. 8
+2. Introduction ..................................................................................................................... 10
+3. Get started with RTE ........................................................................................................ 12
+3.1. Write your first program ......................................................................................... 12
+3.2. Line counters ........................................................................................................ 12
+3.3. Build an EDI message ........................................................................................... 13
+3.3.1. Specify the message .................................................................................. 14
+3.3.2. Data lines .................................................................................................. 15
+3.3.3. End block ................................................................................................... 16
+3.3.4. User functions ............................................................................................ 16
+3.3.5. RTE script .................................................................................................. 16
+3.3.6. The inhouse data file .................................................................................. 19
+3.3.7. Resulting messages ................................................................................... 20
+3.3.8. Resulting log file ......................................................................................... 20
+3.4. Receive an EDI message ...................................................................................... 21
+3.4.1. Buffered output ........................................................................................... 21
+3.4.2. Original messages ...................................................................................... 21
+3.4.3. RTE script source code ............................................................................... 21
+3.4.4. Resulting data file ....................................................................................... 23
+4. Structure of RTE Scripts ................................................................................................... 24
+4.1. Statement blocks ................................................................................................... 24
+4.2. Line matching ....................................................................................................... 26
+4.2.1. Text at a given position ............................................................................... 26
+4.2.2. Text anywhere ............................................................................................ 26
+4.2.3. Line number ............................................................................................... 26
+4.2.4. Logical operators ........................................................................................ 26
+4.3. Constant and macro definition ................................................................................ 27
+4.4. Including external files ........................................................................................... 28
+4.5. Functions .............................................................................................................. 28
+4.6. Comments ............................................................................................................ 29
+4.7. Identifier types ...................................................................................................... 29
+4.7.1. Basic types ................................................................................................ 29
+4.7.2. Local variables ........................................................................................... 30
+4.7.3. Special types ............................................................................................. 31
+5. Script statements ............................................................................................................. 32
+5.1. Assignment statements ......................................................................................... 32
+5.1.1. Text assignments ........................................................................................ 32
+5.1.2. Numeric assignments ................................................................................. 33
+5.1.3. Boolean assignments ................................................................................. 33
+5.1.4. File assignments ........................................................................................ 33
+5.1.5. RTE collection assignments ........................................................................ 33
+5.1.6. Array assignments ...................................................................................... 33
+5.1.7. JSON assignments ..................................................................................... 33
+5.2. Increment and decrement statements ..................................................................... 33
+5.3. Control blocks ....................................................................................................... 34
+5.3.1. Conditional statements ............................................................................... 34
+5.3.2. Boolean expressions .................................................................................. 34
+5.3.3. Comparison operators ................................................................................ 34
+5.4. Loop blocks .......................................................................................................... 35
+5.4.1. General loop block ...................................................................................... 35
+5.4.2. Array scanning ........................................................................................... 35
+5.4.3. List scanning .............................................................................................. 35
+5.4.4. Directory scanning ...................................................................................... 36
+© 2026 Generix – All rights reserved Page 3 of 213
+=====PAGE 4=====
+5.4.5. JSON assignments ..................................................................................... 33
+5.4.6. Switch block ............................................................................................... 36
+5.4.7. Break statement ......................................................................................... 37
+5.4.8. Continue statement .................................................................................... 37
+6. EDI translation ................................................................................................................. 38
+6.1. Specify the message ............................................................................................. 38
+6.2. Name elements ..................................................................................................... 39
+6.3. Build messages ..................................................................................................... 41
+6.3.1. Segment building block ............................................................................... 41
+6.3.2. Element assignments ................................................................................. 42
+6.3.3. Pack data in repeating elements .................................................................. 43
+6.3.4. Specify segment location ............................................................................ 45
+6.3.5. Specify segment repetition .......................................................................... 46
+6.3.6. Check syntax ............................................................................................. 47
+6.3.7. Segment counter ........................................................................................ 48
+6.4. Receive EDI messages ......................................................................................... 48
+6.5. Receive direction error handling ............................................................................. 51
+6.5.1. Ignore erroneous messages ........................................................................ 51
+6.5.2. Use a separate error routine ........................................................................ 51
+6.5.3. Prepare for the EDIFACT CONTRL message ............................................... 51
+6.5.4. Check segment validity ............................................................................... 53
+6.5.5. Examples ................................................................................................... 54
+6.5.6. Error codes ................................................................................................ 57
+6.6. XML to XML translator ........................................................................................... 58
+6.6.1. Input and output messages ......................................................................... 58
+6.6.2. Translation process .................................................................................... 58
+6.6.3. Syntax ....................................................................................................... 59
+6.6.4. Encoding ................................................................................................... 62
+7. Input and Output .............................................................................................................. 64
+7.1. Input ..................................................................................................................... 64
+7.2. Output .................................................................................................................. 67
+7.3. Redirection ........................................................................................................... 68
+7.4. Buffered output ..................................................................................................... 70
+7.5. Print list ................................................................................................................ 70
+7.6. Print list ................................................................................................................ 70
+7.7. Print items ............................................................................................................ 71
+7.8. Print format ........................................................................................................... 71
+7.8.1. Text print format ......................................................................................... 71
+7.8.2. Numeric print format ................................................................................... 73
+7.8.3. Time printing .............................................................................................. 74
+7.9. File variables ........................................................................................................ 76
+7.9.1. File attributes ............................................................................................. 76
+7.9.2. Assignment ................................................................................................ 77
+7.9.3. Use of a file variable ................................................................................... 77
+7.9.4. Filename format ......................................................................................... 78
+7.9.5. File search rules ......................................................................................... 78
+8. JSON types and manipulation ........................................................................................... 79
+8.1. Assignment ........................................................................................................... 79
+8.2. Parse data ............................................................................................................ 80
+8.3. Loops ................................................................................................................... 81
+8.4. Create JSON ........................................................................................................ 81
+9. Access to the database .................................................................................................... 83
+9.1. RTE collection definition ........................................................................................ 83
+9.1.1. Configuration file ........................................................................................ 84
+9.1.2. Collection index definition ............................................................................ 84
+Page 4 of 213 © 2026 Generix – All rights reserved
+=====PAGE 5=====
+9.1.3. RTE collection identifiers ............................................................................. 85
+9.2. Refer to RTE collection fields and extension files ..................................................... 86
+9.3. Manage records in an RTE collection ..................................................................... 87
+9.4. Build query cursors from standard collections .......................................................... 87
+9.5. Count the number of records of a standard collection .............................................. 87
+9.6. Handle query cursors from standard collections ...................................................... 87
+9.7. Query SQL with RTE Functions .............................................................................. 88
+10. Character sets and encoding .......................................................................................... 89
+10.1. How does RTE read encoding? ............................................................................ 90
+10.2. Character sets ..................................................................................................... 90
+11. Code conversion in RTE ................................................................................................. 92
+12. Write RTE scripts within GIS ........................................................................................... 94
+12.1. Directories and files associated with RTE .............................................................. 95
+12.1.1. Directories ................................................................................................ 95
+12.1.2. The rte.properties file ................................................................................ 96
+12.2. Test RTE scripts within the RTE studio .................................................................. 96
+12.2.1. Set a test for an RTE script ....................................................................... 96
+12.2.2. Run a test ................................................................................................ 97
+12.3. Deploy RTE scripts .............................................................................................. 98
+13. The RTE Interpreter business task ................................................................................  100
+13.1. Description ........................................................................................................  100
+13.2. Engine ..............................................................................................................  101
+13.3. Input .................................................................................................................  103
+13.4. Output: Standard ...............................................................................................  103
+13.5. Output: Error .....................................................................................................  105
+13.6. Associated document ........................................................................................  107
+14. Document and document file properties .........................................................................  108
+14.1. Document properties as RTE parameters ............................................................  108
+14.2. Document file properties ....................................................................................  112
+14.3. pDOF.INPUT.NAME, pDOF.OUTPUT.NAME and the file names ...........................  112
+14.4. Document ID in GIS ...........................................................................................  113
+14.5. Assign document properties ...............................................................................  113
+15. Process and instance variables and their RTE parameters ..............................................  114
+16. Manage errors in GIS ...................................................................................................  115
+17. RTE Built-in functions ...................................................................................................  116
+17.1. The addDocumentError built-in RTE function .......................................................  119
+17.2. The addErrorLabel RTE built-in function ..............................................................  120
+17.3. The addPeriodicReport RTE built-in function .......................................................  121
+17.4. The addTimeLine RTE built-in function ................................................................  121
+17.5. The attachDocumentFile RTE built-in function .....................................................  122
+17.6. base64decode ..................................................................................................  123
+17.7. base64encode RTE built-in function ...................................................................  124
+17.8. The build RTE built-in function ............................................................................  125
+17.9. The checkUpdateCDV built-in function ................................................................  126
+17.10. The close RTE built-in function .........................................................................  126
+17.11. The compare RTE built-in function ....................................................................  127
+17.12. The copy RTE built-in function ..........................................................................  128
+17.13. The dateInLocalTimeZone built-in RTE function .................................................  130
+17.14. The db.xxx.aggregate RTE built-in function .......................................................  130
+17.15. The db.xxx.count RTE built-in function ..............................................................  133
+17.16. The db.xxx.find RTE built-in function .................................................................  134
+17.17. The debug RTE built-in function ........................................................................  135
+17.18. The deletePeriodicReport RTE built-in function ..................................................  136
+17.19. The edierrordump RTE built-in function .............................................................  137
+17.20. The edierrorlist RTE built-in function .................................................................  138
+© 2026 Generix – All rights reserved Page 5 of 213
+=====PAGE 6=====
+17.21. The find built-in RTE function ...........................................................................  139
+17.22. The flush RTE built-in function ..........................................................................  141
+17.23. The exit RTE built-in function ............................................................................  142
+17.24. The getAllowedStatus built-in function ...............................................................  143
+17.25. The getBillingPreference RTE built-in function ...................................................  144
+17.26. The getDocumentErrors RTE built-in function ....................................................  145
+17.27. The hexaToUnicode RTE built-in function ..........................................................  145
+17.28. The http RTE built-in function ...........................................................................  146
+17.29. The httpfile RTE built-in function .......................................................................  148
+17.30. The index RTE built-in function .........................................................................  149
+17.31. The length RTE built-in function ........................................................................  149
+17.32. The load RTE built-in function ...........................................................................  150
+17.33. The loadjson RTE built-in function ....................................................................  154
+17.34. The log RTE built-in function ............................................................................  158
+17.35. The new RTE built-in function ...........................................................................  158
+17.36. The next RTE built-in function ...........................................................................  159
+17.37. The number RTE built-in function ......................................................................  160
+17.38. The peel RTE built-in function ...........................................................................  160
+17.39. The pick RTE built-in function ...........................................................................  161
+17.40. The print RTE built-in function ..........................................................................  162
+17.41. The put RTE built-in function ............................................................................  163
+17.42. The read RTE built-in function ..........................................................................  165
+17.43. The redirect RTE built-in function ......................................................................  165
+17.44. The remove built-in RTE function ......................................................................  166
+17.45. The removeErrorLabel RTE built-in function ......................................................  168
+17.46. The rename RTE built-in function ......................................................................  169
+17.47. The replace RTE built-in function ......................................................................  170
+17.48. The searchPartnerAIO RTE built-in function ......................................................  171
+17.49. The split RTE built-in function ...........................................................................  174
+17.50. The strip RTE built-in function ...........................................................................  175
+17.51. The sqlConnect RTE built-in function ................................................................  175
+17.52. The sqlExec RTE built-in function .....................................................................  176
+17.53. The sqlFetch RTE built-in function ....................................................................  176
+17.54. The sqlSet RTE built-in function ........................................................................  176
+17.55. The substr RTE built-in function ........................................................................  177
+17.56. The time RTE built-in function ...........................................................................  177
+17.57. The tolower RTE built-in function ......................................................................  181
+17.58. The toupper RTE function ................................................................................  182
+17.59. The unzip RTE built-in function .........................................................................  182
+17.60. The valid RTE built-in function ..........................................................................  183
+17.61. The zip RTE built-in function .............................................................................  184
+18. The Output business task .............................................................................................  186
+18.1. Description ........................................................................................................  187
+18.2. Master / Slave Files ...........................................................................................  187
+19. Message storage format ...............................................................................................  188
+19.1. Identifiers ..........................................................................................................  188
+19.2. Message structure .............................................................................................  189
+19.3. Segment line .....................................................................................................  189
+19.3.1. Group line ..............................................................................................  189
+19.3.2. Message use ..........................................................................................  190
+19.3.3. Segment description ...............................................................................  190
+20. RTE/JAVA versus RTE/C ..............................................................................................  194
+20.1. Input .................................................................................................................  194
+20.2. Strings of characters ..........................................................................................  195
+20.3. Statements .......................................................................................................  195
+Page 6 of 213 © 2026 Generix – All rights reserved
+=====PAGE 7=====
+20.4. Coprocesses .....................................................................................................  196
+20.5. Regular expression matching .............................................................................  196
+20.6. Collection scanning ...........................................................................................  197
+20.7. File variables and attributes ...............................................................................  197
+20.8. Handling errors .................................................................................................  198
+20.9. Independent segments ......................................................................................  199
+20.10. Processing huge messages .............................................................................  200
+20.11. XML to XML translator .....................................................................................  200
+20.12. Database engines ............................................................................................  201
+20.13. RTE built-in functions .......................................................................................  201
+20.14. Configuration file for RTE programs ..................................................................  203
+20.15. Running options ..............................................................................................  205
+20.16. Specific libraries ..............................................................................................  213
+© 2026 Generix – All rights reserved Page 7 of 213
+=====PAGE 8=====
+1. Revision History
+Revision date Product
+version
+Content
+26/06/2026 6.2 New:
+• The getBillingPreference RTE built-in function
+Updated:
+• Document properties as RTE parameters - New doc property: readableRequired
+• Document properties as RTE parameters - New doc property: suscriberId
+26/06/2026 6.1 Updated:
+• Document properties as RTE parameters - DOF.INPUT.DOCFLOWTYPE
+• The attachDocumentFile RTE built-in function
+03/04/2026 6.1 New:
+• dateInLocalTimeZone built-in function
+Updated:
+• AddDocumentError Built-in function
+28/11/2024 5.89 New: attachdocumentfile RTE built-in function
+18/10/2024 5.92 Updated:
+• SearchPartnerAIO RTE built-in function
+• New document properties as RTE parameters: DOF.TYPE, DOF.SUBTYPE, DOF_DE-
+SCRIPTION, DOF_ACTIONNAME
+New: Process and instance variables and their RTE parameters
+26/07/204 5.91 New:
+• addPeriodicReport RTE built-in function.
+• deletePeriodicReport RTE built-in function
+18/07/2024 5.91 New:
+• The checkUpdateCDV built-in function
+• The getAllowedStatus built-in function
+05/07/2024 5.87 Updated:
+• http RTE built-in function
+• httpfile RTE built-in function
+02/06/2023 / Added: Processing_way &amp; Translator RTE Parameters
+21/02/2023 / Added: addDocumentError() function
+Added: new chapter Http Use Cases
+09/12/2022 / Added: addTimeLine and searchPartnerAIO functions
+Added: nodeset and endnodeset keywords
+Added: JSON Assignment
+Added: JSON Types and Manipulation
+Added: SQL Functions
+26/03/2019 / Testing in RTE Studio
+13/03/2019 / New “query cursor” type
+08/02/2019 / Possibility to set document “actionName”
+files
+29/01/2019 / First steps of the RTE studio
+Page 8 of 213 © 2026 Generix – All rights reserved
+=====PAGE 9=====
+Revision date Product
+version
+Content
+26/10/2019 / RTEdatabase: indexdefinition
+RTE Interpreter BT: associated
+Document
+© 2026 Generix – All rights reserved Page 9 of 213
+=====PAGE 10=====
+2. Introduction
+Reliable Translation Engine, or RTE, is a programming language designed for text processing and
+typically used for EDI translation.
+RTE translators:
+• Allow the processing of structured data files such as EDI, XML, and JSON.
+• Allow the processing of fixed-position and comma-separated values (CSV) files.
+• Provide access to collections.
+The RTE language was first developed for C applications, but it has been enhanced to be compatible
+with Java applications. Most of the statements are maintained, but some may behave differently.
+The RTE language is data-driven consisting of a set of actions to be taken on streams of textual data,
+run directly on files, to extract or transform text.
+The RTE language reads the input file and runs through the matching line block.
+It goes line by line in fixed-position files and tag by tag or segment by segment in structured data
+formats.
+You can retrieve text in a file from a specified position and insert it where you want to.
+The RTE Language can read a file in a specified format and convert it into another format.
+The RTE language supports associative memory. Therefore, an array index can be free-form text or,
+integers. Variables can also be used with no prior definition, and so on.
+No EDI syntax rules (like EDIFACT) are defined in an RTE script. The syntax used is derived from the
+message description files. RTE can therefore be used to create a translator for a specific grammar and
+supports future versions and completely new grammars without editing the script.
+RTE contains a large suite of built-in text processing functions to perform various tasks for text
+data. For example:
+• Take a substring.
+• Strip off extraneous characters.
+• Combine several strings into one.
+RTE supports numeric data types that can be used in arithmetic calculations. Numeric values can be
+integers or floating-point numbers.
+RTE supports user-written functions. Functions can be written to handle actions performed at sev-
+eral instances to avoid redundant coding. These functions can receive arguments and return values.
+Recursive functions are supported.
+The code conversion facility aids in mapping between different coding systems used by communicating
+partners. A single conversion table can be used for multiple partners in both directions.
+By convention, scripts written in RTE language have the extension .rte.
+NOTE
+Communication with coprocesses and the use of regular expressions are not supported.
+Page 10 of 213 © 2026 Generix – All rights reserved
+=====PAGE 11=====
+In GIS, no prior compilation of RTE scripts is required. RTE statements are interpreted as machine
+code by the Java Virtual Machine, and compilation is done during the execution of the script. This
+approach is known as Just-in-time compilation.
+RTE scripts and input data files are processed by the RTE Interpreter business task [100] included in
+a business process. There is no specific business process. This business task can be included in any
+existing or new business process where the execution of an interpreted RTE script is required.
+This guide explains to Generix consultants:
+• The RTE language features and statements.
+• How to write and execute RTE scripts.
+• How to translate EDI messages.
+• How to configure the RTE Interpreter business task.
+PREREQUISITES
+• Be familiar with the EDI syntax.
+• Have a basic understanding of programming (logical operators, assignments, varia-
+bles, etc.).
+• Have basic knowledge of computer programming with a high-level language.
+© 2026 Generix – All rights reserved Page 11 of 213
+=====PAGE 12=====
+3. Get started with RTE
+This article aims at writing your first programs and learning about:
+• The basic principles
+• Simple text-processing tasks.
+• EDI message structure.
+• Reception of an EDI message.
+The article doesn't cover advanced features.
+Go through the following steps.
+3.1. Write your first program
+Here is the first program you can try:
+!- - - - - - - - - - - - - - - -  
+! A humble beginning...  
+!- - - - - - - - - - - - - - - -  
+begin  
+    print ("The first program", NL)  
+endbegin
+The exclamation mark starts a comment that continues to the end of the line.
+The script above contains only one statement block (begin), which in turn has only one statement
+(print).
+The begin block is terminated with the keyword endbegin, which, in this case, ends the entire
+program.
+Save the script as first.rte. You have now completed your first program. If you run your first script,

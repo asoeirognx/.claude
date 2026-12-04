@@ -1,0 +1,19 @@
+# GNX repo — Generix / RTE mapping work
+
+Personal repo of a Generix integration consultant. Per-client work is under `environments/<client>/`.
+General Generix knowledge is already extracted into markdown — **read before guessing**:
+
+- `documentation/notes/INDEX.md` — start here (source map, status, caveats)
+- `documentation/notes/GENERIX_RTE_NOTES.md` — RTE language reference and gotchas
+- `documentation/notes/GENERIX_FLOWS.md` — GIS/AIO processes, BPMN, downstream mappings, BQL
+- `documentation/notes/GIS_EINVOICING_NOTES.md` — GIS platform / French e-invoicing (partly unverified)
+- `documentation/notes/XCBL_STRUCTURE.md`, `BT_TO_XCBL_INDEX.md`, `XCBL_PATH_INVENTORY.tsv` — XCBL structure and BT lookup
+- Raw sources: `documentation/` (RTE PDFs are authoritative: `rte/RTE_latest.pdf`; `mapping_xml_structures.md`; `xcbl_examples/`)
+
+## Rules
+- You cannot run the Generix engine. Edit files only; the user runs the mapping and drops outputs for analysis.
+- Never copy secrets/tokens/PINs from documentation (Postman envs, HSM docs, guide.txt).
+- Downstream mappings read XCBL by exact names/values; do not "tidy" coded values or namespaces.
+- Mark unverified claims as such; separate proven from inferred.
+- Do not commit/push unless asked. Remove `*:Zone.Identifier` / `*:sec.endpointdlp` files if they reappear.
+- Each flow folder has its own `CLAUDE.md` with environment-specific rules; read it when working there.

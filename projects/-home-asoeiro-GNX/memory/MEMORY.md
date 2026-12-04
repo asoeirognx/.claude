@@ -1,1 +1,2 @@
 - [ACOME mapping workflow](acome-mapping-workflow.md) — edit current_rte (schema only if needed), user runs mapping, results in output_result/
+- Knowledge lives in the repo, not here: read `~/GNX/CLAUDE.md` → `documentation/notes/INDEX.md`; flow rules in `environments/acome/doc/mapping_ongoing/sending_idoc_to_xcbl/CLAUDE.md`

@@ -1,0 +1,22 @@
+# ACOME — SAP IDoc (INVOIC02 / ZINVOI02) → XCBL 4.0
+
+General knowledge: `~/GNX/CLAUDE.md` and `~/GNX/documentation/notes/`. Code map: `notes/MAPPING_ANATOMY.md`.
+The reverse flow is `../receiving_xcbl_to_idoc/` (empty except `corrections/corrections.md`, IDs 27–29).
+
+## Workflow (standing instructions)
+- Stay in this directory unless told otherwise.
+- Apply corrections by editing `current_rte/ACOME_SENDING_IDOC_TO_XCBL.rte`; edit `current_schema/` only if strictly needed.
+- Only edit files. The user runs the mapping and drops results in `output_result/point_NN/{B2B,B2Bi,B2C}/`; then analyze whether the output matches the intent.
+- Bump header version, `PROG_VER`, `PROG_DATE` together and add a change-log line (date, initials, version, reason).
+- Priority points: **20, 21, 22, 24, 25, 26** (spreadsheet numbering; rte change-log numbering differs; "Point 25 eco-participation" may already be in the code — check first). Hypercare rows 21–28: scope not yet confirmed.
+
+## Folders
+- `current_rte/`, `current_schema/` — files to edit
+- `exports/` — unpacked `.bar` (BPMN, includes, triggers, XSDs incl. receiving INVOIC01/02 targets)
+- `corrections/` — `CORRECTIONS_EN.md` (read this), FR original, `CORRECTIONS_APPENDIX_IDOCS.md`, `original/` (xlsx, per-point folders, images)
+- `input_tests/{B2B,B2Bi,B2C}` — 23 IDocs; `output_example/` — 11 older XCBL outputs (structure reference only)
+- `output_result/` — user-provided results per point/nature
+
+## Flow
+BPMN: input `CUSTOM/SENDING_IDOC_TO_XCBL` → RTE `ACOME_SENDING_IDOC_TO_XCBL` (output comment `INVOIC_XCBL`) → copy to `INVOICE_INTEGRATION/B2B/sending` → standard step-2 (XCBL→UBL/CII). See `GENERIX_FLOWS.md`.
+RTE design: read all IDoc data into arrays in `nodein`, write everything in `end` via `bfBuildHeader/Detail/Footer`; output order must follow the XSD.

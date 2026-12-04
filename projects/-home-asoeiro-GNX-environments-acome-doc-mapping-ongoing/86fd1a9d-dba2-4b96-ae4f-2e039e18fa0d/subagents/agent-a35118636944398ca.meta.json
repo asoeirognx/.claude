@@ -1,0 +1,1 @@
+{"agentType":"general-purpose","isBuiltIn":true,"description":"Summarize AIO and other docs","toolUseId":"toolu_011iiRa3gbcHGMCatLs2VW3F","spawnDepth":1,"requestShape":"background","requestNonInteractive":true,"model":"sonnet","pickedEffortModel":"claude-sonnet-5-5","finished":true}

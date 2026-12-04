@@ -1,0 +1,1 @@
+- [ACOME mapping workflow](acome-mapping-workflow.md) — edit current_rte (schema only if needed), user runs mapping, results in output_result/

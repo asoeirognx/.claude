@@ -1,5 +1,5 @@
 {
-  "numStartups": 20,
+  "numStartups": 21,
   "installMethod": "native",
   "autoUpdates": false,
   "tipsHistory": {
@@ -31,8 +31,9 @@
     "permissions": 13,
     "auto-copy-config-hint": 13,
     "rename-conversation": 13,
-    "team-onboarding-share": 16
+    "team-onboarding-share": 21
   },
+  "promptQueueUseCount": 6,
   "cachedFeatureFlags": {
     "bot_protected_tengu_compressed_zephyr": true,
     "bot_protected_tengu_ethereal_honey": "all_shell",
@@ -1730,7 +1731,6 @@
     "tengu_starry_lemur": false,
     "tengu_starry_locket": true,
     "tengu_starry_music": true,
-    "tengu_starry_pebble_enabled": true,
     "tengu_starry_pudding": false,
     "tengu_starry_swing": false,
     "tengu_starry_waterfall": {
@@ -2802,6 +2802,54 @@
         "frame_duration_ms_p95": 6.544928799974059,
         "frame_duration_ms_p99": 7.805214660055151
       }
+    },
+    "/home/asoeiro/.claude": {
+      "allowedTools": [],
+      "mcpContextUris": [],
+      "mcpServers": {},
+      "enabledMcpjsonServers": [],
+      "disabledMcpjsonServers": [],
+      "hasTrustDialogAccepted": true,
+      "hasClaudeMdExternalIncludesApproved": false,
+      "hasClaudeMdExternalIncludesWarningShown": false,
+      "lastGracefulShutdown": true,
+      "lastVersionBase": "2.1.336",
+      "lastCost": 0.1205165,
+      "lastAPIDuration": 18288,
+      "lastAPIDurationWithoutRetries": 18244,
+      "lastToolDuration": 8586,
+      "lastDuration": 51164,
+      "lastStartTime": 1796386801120,
+      "lastLinesAdded": 0,
+      "lastLinesRemoved": 0,
+      "lastTotalInputTokens": 1703,
+      "lastTotalOutputTokens": 607,
+      "lastTotalCacheCreationInputTokens": 22823,
+      "lastTotalCacheReadInputTokens": 221976,
+      "lastTotalWebSearchRequests": 0,
+      "lastFpsAverage": 8.39,
+      "lastFpsLow1Pct": 274.03,
+      "lastModelUsage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 514,
+          "outputTokens": 587,
+          "thinkingTokens": 98,
+          "cacheReadInputTokens": 221976,
+          "cacheCreationInputTokens": 22823,
+          "webSearchRequests": 0,
+          "costUSD": 0.1203876
+        },
+        "claude-haiku-5-5": {
+          "inputTokens": 1189,
+          "outputTokens": 20,
+          "thinkingTokens": 0,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 0.00012890000000000002
+        }
+      },
+      "lastSessionId": "a0a54208-d777-429b-a156-92417d6a7779"
     }
   },
   "cachedExperimentFeatures": [
@@ -2848,7 +2896,7 @@
       }
     }
   },
-  "cachedFeatureFlagsAt": 1796380284037,
+  "cachedFeatureFlagsAt": 1796386808637,
   "cachedGrowthBookFeatures": {
     "bot_protected_tengu_compressed_zephyr": true,
     "bot_protected_tengu_ethereal_honey": "all_shell",
@@ -4546,7 +4594,6 @@
     "tengu_starry_lemur": false,
     "tengu_starry_locket": true,
     "tengu_starry_music": true,
-    "tengu_starry_pebble_enabled": true,
     "tengu_starry_pudding": false,
     "tengu_starry_swing": false,
     "tengu_starry_waterfall": {
@@ -4989,7 +5036,7 @@
     "tengu_zippy_pine": false,
     "tengu_zippy_sparrow": false
   },
-  "cachedGrowthBookFeaturesAt": 1796380284037,
+  "cachedGrowthBookFeaturesAt": 1796386808637,
   "fable51OrgPickMoveDone": true,
   "pluginUsage": {
     "cc-plugin-sec-default@builtin": {
@@ -5204,7 +5251,7 @@
     "permissions": 1,
     "auto-copy-config-hint": 1,
     "rename-conversation": 1,
-    "team-onboarding-share": 1
+    "team-onboarding-share": 2
   },
   "orgSurveyCheck": {
     "nextCheckAt": 1796399829186,
@@ -5287,18 +5334,26 @@
     },
     "team-onboarding": {
       "tipId": "team-onboarding-share",
-      "numStartups": 16
+      "numStartups": 21
     }
   },
   "hasSeenAutoModeOutsideReadPrompt": true,
   "githubRepoPaths": {
     "asoeirognx/gnx": [
       "/home/asoeiro/GNX"
+    ],
+    "asoeirognx/.claude": [
+      "/home/asoeiro/.claude"
     ]
   },
   "hasOpenedAgentsView": true,
   "agentLastUsed": {
     "bg": 1796378449283
   },
-  "promptSuggestionUnusedStreak": 20
+  "promptSuggestionUnusedStreak": 20,
+  "firstWeek": {
+    "marks": [],
+    "over": true
+  },
+  "hasUsedBackslashReturn": true
 }

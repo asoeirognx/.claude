@@ -4,3 +4,4 @@
 - [RTE edit markers](feedback-rte-edit-markers.md) — wrap every rte change in "! ASO - desc >>>>>>" / "! <<<<<< ASO"; header log only for major changes; never "CLA"
 - [Never push](feedback-never-push.md) — never run git push on any repo; user pushes themselves; commit only when asked
 - [ACOME sending status](project-acome-sending-status.md) — v1.8.1 corrections verified 2026-12-04; open items in notes/STATUS.md
+- [ACOME e-reporting status](project-acome-ereport-status.md) — mapping_ereport layout, findings, open questions (2026-12-04)

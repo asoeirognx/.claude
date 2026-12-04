@@ -33,6 +33,7 @@
     "rename-conversation": 13,
     "team-onboarding-share": 21
   },
+  "promptQueueUseCount": 2,
   "cachedFeatureFlags": {
     "bot_protected_tengu_compressed_zephyr": true,
     "bot_protected_tengu_ethereal_honey": "all_shell",

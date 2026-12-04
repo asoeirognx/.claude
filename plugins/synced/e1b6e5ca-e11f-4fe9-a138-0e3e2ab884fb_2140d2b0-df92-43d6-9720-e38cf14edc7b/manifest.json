@@ -1,0 +1,15 @@
+{
+  "lastUpdated": 1796314781522,
+  "plugins": [
+    {
+      "pluginId": "plugin_018f82ArRpzejuApp9UjBZDo",
+      "name": "claude-data",
+      "description": "Certified queries for your organization: connector calls a person checked, which Claude reuses when it answers questions and builds dashboards.",
+      "version": "0001",
+      "updatedAt": "2026-11-16T08:11:15.686246Z",
+      "marketplaceName": "Organization library",
+      "installationPreference": "auto_install",
+      "marketplaceKind": "org_library"
+    }
+  ]
+}

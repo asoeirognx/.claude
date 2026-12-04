@@ -1,0 +1,20 @@
+[2026-12-04T10:00:49.861Z] [supervisor] ─── daemon start ─── version=2.1.336 pid=4936 origin=transient
+[2026-12-04T10:00:49.895Z] [supervisor] auth: scheduling proactive refresh in 28335s
+[2026-12-04T10:00:49.898Z] [supervisor] auth: scheduling proactive refresh in 28335s
+[2026-12-04T10:00:49.905Z] [supervisor] workers=0
+[2026-12-04T10:00:49.942Z] [bg] bg: control socket bound at /tmp/cc-daemon-1000/466edd18/control.sock
+[2026-12-04T10:00:49.987Z] [bg] bg spare spawned host pid=4963
+[2026-12-04T10:00:49.995Z] [bg] bg claimed-spare 77e5e589 (slash)
+[2026-12-04T10:00:49.997Z] [bg] bg spawned e2fc908d (spare)
+[2026-12-04T10:00:49.999Z] [bg] bg spare spawned host pid=4964
+[2026-12-04T10:00:55.648Z] [bg] bg settled e2fc908d (killed)
+[2026-12-04T10:17:25.234Z] [bg] bg claimed-spare 6e1f01f4 (spare)
+[2026-12-04T10:17:25.242Z] [bg] bg spawned 0316b185 (slash)
+[2026-12-04T10:17:25.276Z] [bg] bg spare spawned host pid=11058
+[2026-12-04T10:17:36.558Z] [bg] bg settled 6e1f01f4 (killed)
+[2026-12-04T11:00:50.010Z] [bg] bg retire 77e5e589: idle-prompt, idle 60m
+[2026-12-04T11:00:50.211Z] [bg] bg settled 77e5e589 (done)
+[2026-12-04T11:17:49.980Z] [bg] bg retire 0316b185: idle-prompt, idle 60m
+[2026-12-04T11:17:50.204Z] [bg] bg settled 0316b185 (done)
+[2026-12-04T11:17:55.207Z] [supervisor] idle 5s with no clients — exiting
+[2026-12-04T11:17:55.222Z] [supervisor] shutting down (cause=idle_exit, uptime=4625s, leases=0, live_workers=0)

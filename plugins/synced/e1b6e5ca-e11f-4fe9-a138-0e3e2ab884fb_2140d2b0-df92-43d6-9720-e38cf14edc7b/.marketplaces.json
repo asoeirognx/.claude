@@ -1,0 +1,25 @@
+{
+  "etag": "W/\"EWsNzfgZFBzIUW6Un5bZvjBzTmn_PcRhP7xAKOn0bNo\"",
+  "rows": [
+    {
+      "name": "Organization library",
+      "scope": "org",
+      "source": {
+        "source": "claudeai"
+      },
+      "id": "marketplace_013XnRHQCxbNZiePCpyKB6iP",
+      "updated_at": "2026-09-28T10:33:05.079863Z"
+    },
+    {
+      "name": "anthropic-plugin-directory",
+      "display_name": "Anthropic Directory",
+      "scope": "default",
+      "source": {
+        "source": "claudeai"
+      },
+      "id": "marketplace_01VNB7JgJyYTuJiDfXSABKm3",
+      "updated_at": "2026-12-04T10:23:42.291228Z"
+    }
+  ],
+  "parserVersion": 1002
+}

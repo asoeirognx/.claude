@@ -1,0 +1,30 @@
+{
+  "state": "done",
+  "detail": "Read on its own, `corrections.xlsx` describes **XCBL/UBL invoice → SAP INVOIC IDOC**. By your definition that is the **r",
+  "tempo": "idle",
+  "output": null,
+  "children": null,
+  "linkScanOffset": 0,
+  "template": "bg",
+  "respawnFlags": [
+    "--permission-mode",
+    "auto"
+  ],
+  "bgIsolation": "none",
+  "providerEnv": {
+    "CLAUDE_BG_SESSION_CREDENTIAL": "env-login"
+  },
+  "interactiveLineage": true,
+  "intent": "so, according to the file corrections.xls, inside mapping_sending, what would be the flow? (ignoring the rest of the contents of that folder)",
+  "name": "Folder mapping xcbl idoc direction",
+  "nameSource": "auto",
+  "sessionId": "0316b185-ce40-49e5-b9bc-f06efba4db33",
+  "resumeSessionId": "0316b185-ce40-49e5-b9bc-f06efba4db33",
+  "daemonShort": "0316b185",
+  "cwd": "/home/asoeiro/GNX/environments/acome/doc/mapping_ongoing",
+  "createdAt": "2026-12-04T10:17:24.966Z",
+  "updatedAt": "2026-12-04T11:17:50.206Z",
+  "firstTerminalAt": "2026-12-04T11:17:50.206Z",
+  "backend": "daemon",
+  "lastTerminalAt": "2026-12-04T11:17:50.206Z"
+}

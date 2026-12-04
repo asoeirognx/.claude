@@ -1,0 +1,27 @@
+{
+  "restrictions": {
+    "allow_quick_web_setup": {
+      "allowed": false
+    },
+    "allow_connector_file_downloads": {
+      "allowed": false
+    },
+    "allow_connector_file_uploads": {
+      "allowed": false
+    },
+    "allow_computer_use": {
+      "allowed": false
+    },
+    "enforce_web_search_mcp_isolation": {
+      "allowed": false
+    },
+    "require_trusted_devices": {
+      "allowed": true
+    }
+  },
+  "compliance_taints": [],
+  "monitoring_notice": null,
+  "defaults": {
+    "remote_control_at_startup": false
+  }
+}

@@ -1,0 +1,68 @@
+# corrections.xlsx: extraction
+
+Source: `corrections.xlsx`, one sheet named `Feuil1`, range A1:H4 (1 header row, 3 data rows).
+Text is copied verbatim, including typos such as "concered", and the original line breaks.
+
+## Table
+
+| ID | Done | creation date | correction date | Description | type | SAP idoc field or UBL | Invoice number |
+|----|------|---------------|-----------------|-------------|------|-----------------------|----------------|
+| 27 | hypercare | 2026-11-06 | | field IDOCTYP.EDIDC<br>INVOIC01 should be written only when Length(BT-13=10) and contain digits only otherwise<br>INVOIC02 should be written | ALL | | |
+| 28 | hypercare | 2026-11-06 | | some invoices are identified as INVOIC01 without BT-3 value<br>example invoice :  P61400677<br>the idoc should be concered as INVOIC02 | | | P61400677 |
+| 29 | hypercare | 2026-11-06 | | BT-19 should be mapped with E1EDP30.IVKON for INVOIC02 idocs only | ALL | | |
+
+Cell notes:
+- The "Done" column (B) holds the value `hypercare` in all three rows. It is not a done/not-done flag.
+- "creation date" is stored as the Excel serial `46332`, formatted as a date. That is 2026-11-06.
+- "correction date" (D) is empty in every row.
+- "SAP idoc field or UBL" (G) is empty in every row.
+- "type" (F) is `ALL` for IDs 27 and 29, and empty for ID 28.
+- "Invoice number" (H) is filled only for ID 28.
+
+## Entries in detail
+
+### ID 27
+- Done: hypercare
+- Creation date: 2026-11-06
+- Type: ALL
+- Description (verbatim, 3 lines):
+  ```
+  field IDOCTYP.EDIDC
+  INVOIC01 should be written only when Length(BT-13=10) and contain digits only otherwise
+  INVOIC02 should be written
+  ```
+
+### ID 28
+- Done: hypercare
+- Creation date: 2026-11-06
+- Invoice number: P61400677
+- Description (verbatim, 3 lines):
+  ```
+  some invoices are identified as INVOIC01 without BT-3 value
+  example invoice :  P61400677
+  the idoc should be concered as INVOIC02
+  ```
+
+### ID 29
+- Done: hypercare
+- Creation date: 2026-11-06
+- Type: ALL
+- Description: `BT-19 should be mapped with E1EDP30.IVKON for INVOIC02 idocs only`
+
+## Embedded image
+
+The workbook contains one picture, `Image 1` (`xl/media/image1.png`), anchored at D1 (column "correction date", header row). Its size in the drawing is 0×0, so Excel does not display it. It is a screenshot of an IDoc XML fragment with the `IDTNR` line underlined in yellow:
+
+```xml
+<E1EDP19 SEGMENT="1">
+  <QUALF>002</QUALF>
+  <IDTNR>20127186</IDTNR>
+</E1EDP19>
+```
+
+The image is not tied to any particular row, and the sheet has no text referring to it.
+
+## Other file contents
+- No comments, formulas, merged cells or additional sheets.
+- Original author path stored in the workbook: `C:\Users\isg\Downloads\Ereporting et MAJ mappings\Mapping 2\`.
+- Excel serial numbers: 46332 is the creation date and 20127186 appears in the image. The invoice `P61400677` appears in row 28 only.
